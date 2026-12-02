@@ -19,7 +19,8 @@ def verify_password(plain_password: str, password_hash: str) -> bool:
     return password_hasher.verify(plain_password, password_hash)
 
 
-def create_access_token(subject: int | str, role: str, expires_delta: timedelta | None = None) -> str:
+def create_access_token(subject: int | str, role: str, 
+                        expires_delta: timedelta | None = None) -> str:
     """Create a signed JWT access token containing user ID and role (NFR-04)."""
     expire = datetime.now(UTC) + (
         expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)

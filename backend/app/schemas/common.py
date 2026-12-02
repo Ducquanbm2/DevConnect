@@ -8,7 +8,10 @@ T = TypeVar("T")
 class PaginationParams(BaseModel):
     page: int = Field(default=1, ge=1, description="Trang hiện tại (>= 1)")
     page_size: int = Field(
-        default=10, ge=1, le=50, description="Số phần tử mỗi trang (mặc định 10, tối đa 50 - NFR-02)"
+        default=10, 
+        ge=1, 
+        le=50, 
+        description="Số phần tử mỗi trang (mặc định 10, tối đa 50 - NFR-02)"
     )
 
 

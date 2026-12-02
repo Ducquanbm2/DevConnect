@@ -17,5 +17,7 @@ class User(Base, TimestampMixin):
     full_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     bio: Mapped[str | None] = mapped_column(Text, nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    role: Mapped[str] = mapped_column(String(16), default="USER", server_default="USER", nullable=False)
-    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true", nullable=False)
+    role: Mapped[str] = mapped_column(String(16), default="USER", 
+                                      server_default="USER", nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, 
+                                            server_default="true", nullable=False)

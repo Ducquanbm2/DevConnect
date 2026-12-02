@@ -40,7 +40,8 @@ def create_app() -> FastAPI:
         )
 
     @app.exception_handler(RequestValidationError)
-    async def validation_error_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def validation_error_handler(_request: Request, 
+                                       exc: RequestValidationError) -> JSONResponse:
         return JSONResponse(
             status_code=422,
             content={
