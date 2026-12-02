@@ -8,33 +8,74 @@ DevConnect cho phép tác giả xuất bản bài viết kỹ thuật bằng Mar
 
 | Nội dung | Đầu vào và tình trạng bàn giao |
 |---|---|
-| D02 · Mô hình quan niệm | Mục 2. Quân phụ trách duyệt. ADR của D01 đang chờ Trường rà soát. |
-| D06 · Dữ liệu tương tác | Mục 4.2. Đã đối chiếu ba model và lớp timestamp dùng chung. Trường phụ trách duyệt, đối chiếu lại khi bàn giao ERD D04. |
-| D09 · API và tuần tự tương tác | Mục 6. Sáu thao tác ở giai đoạn thiết kế. Quân phụ trách duyệt sau khi có D03 và D06. |
-| D12 · Tổng hợp báo cáo | Các mục kiến trúc, ERD, dữ liệu còn lại và UI tổng hợp từ tài liệu hiện có. Cần ghép bản bàn giao D03–D05, D07, D08, D10 và xác nhận của nhóm trước khi chốt. |
+| D02 · Mô hình quan niệm | Mục 2. Đã bổ sung thuộc tính ngữ nghĩa và phân biệt với ERD vật lý. Quân phụ trách duyệt. ADR của D01 đang chờ Trường rà soát. |
+| D06 · Dữ liệu tương tác | Mục 4.2. Đã đối chiếu ba model, lớp timestamp dùng chung và gắn mã BR-05/06/09. Trường phụ trách duyệt, đối chiếu lại khi bàn giao ERD D04. |
+| D09 · API và tuần tự tương tác | Mục 6. Đã bổ sung sơ đồ tuần tự xóa bình luận, mã lỗi chuẩn và ví dụ phân trang. Quân phụ trách duyệt sau khi có D03 và D06. |
+| D12 · Tổng hợp báo cáo | Các mục kiến trúc, ERD, dữ liệu còn lại và UI hiện giữ khung tổng hợp tạm từ tài liệu có sẵn, chờ ghép bản bàn giao D03–D05, D07, D08, D10 và xác nhận % đóng góp thực tế của nhóm trước khi chốt và chuyển sang định dạng nộp độc lập. |
+
+## Mục lục
+
+1. [Bảng đánh giá thành viên](#1-bảng-đánh-giá-thành-viên)
+2. [Mô hình quan niệm](#2-mô-hình-quan-niệm)
+3. [Thiết kế kiến trúc](#3-thiết-kế-kiến-trúc)
+4. [Thiết kế dữ liệu](#4-thiết-kế-dữ-liệu)
+   - [4.1. Sơ đồ dữ liệu](#41-sơ-đồ-dữ-liệu)
+   - [4.2. Đặc tả dữ liệu tương tác](#42-đặc-tả-dữ-liệu-tương-tác)
+   - [4.3. Đặc tả các bảng còn lại](#43-đặc-tả-các-bảng-còn-lại)
+5. [Thiết kế giao diện người dùng](#5-thiết-kế-giao-diện-người-dùng)
+6. [Đặc tả API và sơ đồ tuần tự tương tác](#6-đặc-tả-api-và-sơ-đồ-tuần-tự-tương-tác)
 
 ## 1. Bảng đánh giá thành viên
 
-| MSSV | Họ tên | Phần được giao trong PA03 | % đóng góp thực tế | Chữ ký |
+| MSSV | Họ tên | Phần được giao trong PA03 | % đóng góp (tối đa 100%) | Chữ ký |
 |---|---|---|---|---|
 | 24120218 | Nguyễn Đức Quân | Baseline yêu cầu, kiến trúc, User/Auth, duyệt và nộp | Chờ xác nhận | |
 | 24120486 | Trần Nhật Trường | ERD, dữ liệu nội dung, API nội dung và quản trị | Chờ xác nhận | |
 | 24120245 | Trần Lê Đức Việt | Giao diện, xuất HTML và kiểm tra hiển thị | Chờ xác nhận | |
 | 24120205 | Trần Văn Nguyên | Mô hình quan niệm, dữ liệu và API tương tác, tổng hợp Markdown | Chờ xác nhận | |
 
-## 2. Mô hình quan niệm · D02
+*Ghi chú: Tỷ lệ % đóng góp thực tế (tối đa 100% mỗi thành viên) sẽ được cả 4 thành viên thống nhất và ký xác nhận trước khi chốt bản nộp PA03.*
 
-Một tài khoản có thể đồng thời là tác giả của bài này và độc giả của bài khác. Khách có thể đọc bài công khai. Quyền quản trị là vai trò của tài khoản. Sơ đồ thể hiện các khái niệm nghiệp vụ trước khi chọn cách lưu khóa hoặc bảng liên kết.
+## 2. Mô hình quan niệm
+
+*(Gói công việc D02 — Trần Văn Nguyên)*
+
+Một tài khoản có thể đồng thời là tác giả của bài này và độc giả của bài khác. Khách có thể đọc bài công khai mà không cần tài khoản. Quyền quản trị là vai trò của tài khoản (BR-01). Sơ đồ dưới đây biểu diễn các thực thể ngữ nghĩa cốt lõi và bội số nghiệp vụ của hệ thống.
 
 ```mermaid
 classDiagram
-    class ThanhVien["Thành viên"]
-    class BaiViet["Bài viết"]
-    class Nhan["Nhãn"]
-    class ChuoiBai["Chuỗi bài"]
-    class BinhLuan["Bình luận"]
-    class PhieuDanhGia["Phiếu đánh giá"]
-    class LuotLuu["Lượt lưu"]
+    class ThanhVien["Thành viên"] {
+        Email
+        Tên hiển thị
+        Hồ sơ cá nhân
+        Vai trò
+    }
+    class BaiViet["Bài viết"] {
+        Tiêu đề
+        Tóm tắt
+        Nội dung Markdown
+        Trạng thái xuất bản
+        Trạng thái kiểm duyệt
+    }
+    class Nhan["Nhãn"] {
+        Tên nhãn
+        Mô tả
+        Màu hiển thị
+    }
+    class ChuoiBai["Chuỗi bài"] {
+        Tiêu đề
+        Mô tả
+    }
+    class BinhLuan["Bình luận"] {
+        Nội dung
+        Trạng thái hiển thị
+    }
+    class PhieuDanhGia["Phiếu đánh giá"] {
+        Giá trị đánh giá
+    }
+    class LuotLuu["Lượt lưu"] {
+        Thời điểm lưu
+    }
     ThanhVien "1" --> "0..*" BaiViet : viết
     ThanhVien "1" --> "0..*" ChuoiBai : biên soạn
     BaiViet "0..*" -- "0..5" Nhan : gắn nhãn
@@ -48,10 +89,19 @@ classDiagram
     BaiViet "1" --> "0..*" LuotLuu : được lưu
 ```
 
-- Mỗi bài và mỗi chuỗi có đúng một tác giả. Tác giả chỉ thêm bài đã xuất bản của mình vào chuỗi. Khi bài trở về nháp, hệ thống giữ vị trí để khôi phục thứ tự khi xuất bản lại. Chỉ các bài còn công khai xuất hiện với độc giả (BR-02, BR-03, BR-07, BR-08).
-- Mỗi bài có từ 0 đến 5 nhãn. Một nhãn có thể dùng lại trên nhiều bài. Tên nhãn được chuẩn hóa để tránh hai nhãn chỉ khác chữ hoa/thường hoặc khoảng trắng (BR-04, BR-10).
-- Mỗi bình luận thuộc một thành viên và một bài. Bình luận gốc có thể có nhiều trả lời. Mỗi trả lời có đúng một cha là bình luận gốc của cùng bài và kết thúc luồng ở cấp hai (BR-06).
-- Với cùng cặp thành viên–bài viết có tối đa một phiếu và một lượt lưu. Hai hành động độc lập. Chỉ phiếu đóng góp vào điểm công khai, danh sách bài đã lưu thuộc riêng từng thành viên (BR-05, BR-09).
+**Phân biệt mô hình quan niệm với ERD vật lý (Mục 4.1):**
+
+- **Biểu diễn quan hệ nhiều–nhiều:** Mô hình quan niệm thể hiện trực tiếp quan hệ nghiệp vụ `Bài viết — Nhãn` (`0..*` – `0..5`) và `Chuỗi bài — Bài viết` (`0..*` – `0..*`), chưa tách thành hai bảng liên kết vật lý `article_tags` và `series_articles` (cùng cột `position` lưu thứ tự).
+- **Ẩn chi tiết cài đặt CSDL:** Mô hình chỉ giữ thuộc tính ngữ nghĩa để thống nhất nghiệp vụ, chưa đưa vào khóa chính tự tăng (`id`), khóa ngoại (`author_id`, `user_id`, `article_id`, `parent_id`), cột phục vụ kỹ thuật (`password_hash`, `slug`, `normalized_name`, `created_at`, `updated_at`, `deleted_at`) hay kiểu dữ liệu PostgreSQL và chỉ mục.
+- **Vai trò khác nhau:** Mô hình quan niệm chốt phạm vi thực thể và quy tắc nghiệp vụ (`BR-01` đến `BR-10`); ERD và đặc tả ở Mục 4 ánh xạ trực tiếp xuống 9 bảng ORM trong PostgreSQL 15.
+
+**Các quy tắc nghiệp vụ gắn với mô hình:**
+
+- **Tài khoản và vai trò:** Tài khoản đăng ký mới mặc định là Thành viên; quyền Quản trị viên chỉ được cấp từ cấu hình quản trị, không tự chọn qua giao diện đăng ký hoặc sửa hồ sơ (BR-01).
+- **Bài viết và chuỗi bài:** Mỗi bài và mỗi chuỗi có đúng một tác giả. Tác giả chỉ thêm bài đã xuất bản của mình vào chuỗi. Khi bài trở về nháp, hệ thống giữ vị trí để khôi phục thứ tự khi xuất bản lại. Chỉ các bài còn công khai xuất hiện với độc giả (BR-02, BR-03, BR-07, BR-08).
+- **Nhãn phân loại:** Mỗi bài có từ 0 đến 5 nhãn. Một nhãn có thể dùng lại trên nhiều bài. Tên nhãn được chuẩn hóa để tránh hai nhãn chỉ khác chữ hoa/thường hoặc khoảng trắng (BR-04, BR-10).
+- **Bình luận hai cấp:** Mỗi bình luận thuộc một thành viên và một bài. Bình luận gốc có thể có nhiều trả lời. Mỗi trả lời có đúng một cha là bình luận gốc của cùng bài và kết thúc luồng ở cấp hai (BR-06).
+- **Đánh giá và lưu bài:** Với cùng cặp thành viên–bài viết có tối đa một phiếu đánh giá và một lượt lưu. Hai hành động độc lập. Chỉ phiếu đánh giá đóng góp vào điểm công khai, còn danh sách bài đã lưu thuộc riêng từng thành viên (BR-05, BR-09).
 
 ## 3. Thiết kế kiến trúc
 
@@ -100,48 +150,52 @@ erDiagram
     articles ||--o{ bookmarks : article_id
 ```
 
-### 4.2. Đặc tả dữ liệu tương tác · D06
+### 4.2. Đặc tả dữ liệu tương tác
 
-Kiểu dữ liệu dưới đây dùng tên PostgreSQL. PK là khóa chính, FK là khóa ngoại. Tất cả FK trong ba bảng đều có chỉ mục và khai báo `ON DELETE CASCADE` khi bản ghi đích bị xóa vật lý. Việc tác giả xóa bài theo nghiệp vụ chỉ đặt `articles.deleted_at`. Các tương tác còn lưu được lọc theo quyền hiển thị của bài.
+*(Gói công việc D06 — Trần Văn Nguyên)*
 
-**Bình luận · `comments`**
+Kiểu dữ liệu dưới đây dùng tên PostgreSQL. PK là khóa chính, FK là khóa ngoại. Tất cả FK trong ba bảng đều có chỉ mục (`index=True`) và khai báo `ON DELETE CASCADE` khi bản ghi đích bị xóa vật lý (đảm bảo toàn vẹn tham chiếu theo `NFR-06`). Việc tác giả xóa bài theo nghiệp vụ chỉ đặt `articles.deleted_at`; các tương tác còn lưu được lọc theo quyền hiển thị của bài (`BR-07`).
 
-| Cột | Kiểu | Cho NULL | Giá trị mặc định / khóa | Ý nghĩa |
+**Bình luận · `comments`** *(Áp dụng `BR-06`, `NFR-06`, ADR-0001 #2)*
+
+| Cột | Kiểu | Cho NULL | Ràng buộc khóa / giá trị mặc định | Ý nghĩa |
 |---|---|---|---|---|
 | id | INTEGER | Không | PK, tự tăng | Định danh bình luận. |
-| article_id | INTEGER | Không | FK → articles.id | Bài đang thảo luận. |
-| user_id | INTEGER | Không | FK → users.id | Thành viên gửi bình luận. |
-| parent_id | INTEGER | Có | FK → comments.id, bỏ trống là NULL | NULL cho bình luận gốc. Với trả lời, trỏ tới bình luận gốc cùng bài. |
-| content | TEXT | Không | — | Nội dung sau khi cắt khoảng trắng hai đầu. Service kiểm tra rỗng và giới hạn độ dài. |
-| is_deleted | BOOLEAN | Không | false | Đánh dấu bình luận đã xóa để giữ các trả lời. |
-| created_at | TIMESTAMPTZ | Không | now() | Thời điểm đăng. |
-| updated_at | TIMESTAMPTZ | Không | now() khi tạo | Thời điểm cập nhật gần nhất, SQLAlchemy đặt now() khi cập nhật. |
+| article_id | INTEGER | Không | FK → `articles.id` (`ON DELETE CASCADE`), có index | Bài đang thảo luận. |
+| user_id | INTEGER | Không | FK → `users.id` (`ON DELETE CASCADE`), có index | Thành viên gửi bình luận. |
+| parent_id | INTEGER | Có | FK → `comments.id` (`ON DELETE CASCADE`), có index, mặc định `NULL` | `NULL` cho bình luận gốc (cấp 1). Với trả lời (cấp 2), trỏ tới bình luận gốc cùng bài. |
+| content | TEXT | Không | Không rỗng sau `trim()`; giới hạn độ dài tối đa chờ chốt chung giữa schema và UI | Nội dung văn bản thuần của bình luận. |
+| is_deleted | BOOLEAN | Không | Mặc định `false` (`server_default="false"`) | Đánh dấu bình luận gốc đã xóa để giữ cấu trúc các trả lời. |
+| created_at | TIMESTAMPTZ | Không | Mặc định `now()` | Thời điểm đăng. |
+| updated_at | TIMESTAMPTZ | Không | Mặc định `now()` khi tạo; SQLAlchemy tự cập nhật `now()` khi sửa | Thời điểm cập nhật gần nhất. |
 
-FK tự tham chiếu kiểm tra sự tồn tại của cha. Service còn phải kiểm tra cha thuộc cùng bài, có `parent_id IS NULL` và có thể nhận trả lời. Yêu cầu vượt cấp bị từ chối trước khi ghi. Khi xóa bình luận có trả lời, đặt `is_deleted=true`, trả nhãn “Bình luận đã bị xóa” và giữ các trả lời đọc được. Cần tuần tự hóa kiểm tra và ghi trên bình luận cha khi có yêu cầu trả lời và xóa đồng thời. [Mô hình Comment](../backend/app/models/comment.py) · [Quyết định D01](adr/0001-pa03-baseline-decisions.md)
+- **Ràng buộc nghiệp vụ (`BR-06`):** FK tự tham chiếu chỉ đảm bảo bình luận cha tồn tại. Tầng service bắt buộc kiểm tra đồng thời: cha thuộc cùng `article_id`, có `parent_id IS NULL` (chặn trả lời cấp 3) và `is_deleted = false`. Mọi yêu cầu vượt quá 2 cấp bị từ chối trước khi ghi (`400`).
+- **Xóa bình luận và đồng thời:** Khi xóa bình luận gốc đã có trả lời, hệ thống đặt `is_deleted = true`, ẩn nội dung cũ và trả nhãn `"Bình luận đã bị xóa"` để các trả lời vẫn đọc được. Cần tuần tự hóa bước kiểm tra và ghi trên bản ghi cha khi phát sinh đồng thời yêu cầu trả lời và yêu cầu xóa. [Mô hình Comment](../backend/app/models/comment.py) · [Quyết định D01](adr/0001-pa03-baseline-decisions.md)
 
-**Phiếu đánh giá · `votes`**
+**Phiếu đánh giá · `votes`** *(Áp dụng `BR-05`, `BR-09`, `NFR-06`)*
 
-| Cột | Kiểu | Cho NULL | Giá trị mặc định / khóa | Ý nghĩa |
+| Cột | Kiểu | Cho NULL | Ràng buộc khóa / giá trị mặc định | Ý nghĩa |
 |---|---|---|---|---|
 | id | INTEGER | Không | PK, tự tăng | Định danh phiếu. |
-| user_id | INTEGER | Không | FK → users.id | Người đánh giá. |
-| article_id | INTEGER | Không | FK → articles.id | Bài nhận phiếu. |
-| value | SMALLINT | Không | CHECK cho phép −1 hoặc +1 | Downvote hoặc upvote. |
-| created_at | TIMESTAMPTZ | Không | now() | Thời điểm tạo phiếu. |
-| updated_at | TIMESTAMPTZ | Không | now() khi tạo | Thời điểm đổi lựa chọn, cập nhật qua SQLAlchemy. |
+| user_id | INTEGER | Không | FK → `users.id` (`ON DELETE CASCADE`), có index, thuộc `uq_votes_user_article` | Người đánh giá. |
+| article_id | INTEGER | Không | FK → `articles.id` (`ON DELETE CASCADE`), có index, thuộc `uq_votes_user_article` | Bài nhận phiếu. |
+| value | SMALLINT | Không | `CHECK (value IN (1, -1))` (`ck_votes_valid_vote_value` theo quy ước đặt tên ORM) | Mức đánh giá: `-1` (downvote) hoặc `+1` (upvote). |
+| created_at | TIMESTAMPTZ | Không | Mặc định `now()` | Thời điểm tạo phiếu. |
+| updated_at | TIMESTAMPTZ | Không | Mặc định `now()` khi tạo; SQLAlchemy tự cập nhật `now()` khi sửa | Thời điểm đổi lựa chọn. |
 
-`uq_votes_user_article` bảo vệ cặp `(user_id, article_id)`. Đổi lựa chọn cập nhật cùng một dòng. Hủy xóa dòng. Giá trị 0 chỉ dùng ở API. Điểm công khai được tính bằng `COALESCE(SUM(value), 0)` trên bài tại thời điểm truy vấn. Ví dụ, đổi phiếu từ +1 sang −1 làm điểm giảm 2. [Mô hình Vote](../backend/app/models/vote.py)
+- **Chống trùng và đổi/hủy phiếu (`BR-05`):** Ràng buộc duy nhất `uq_votes_user_article` bảo vệ cặp `(user_id, article_id)` ở mức PostgreSQL. Đổi lựa chọn cập nhật trực tiếp cột `value` trên bản ghi hiện có; hủy phiếu xóa bản ghi đó khỏi bảng `votes`. Giá trị `0` chỉ dùng ở hợp đồng API để biểu thị lệnh hủy, không lưu trong CSDL. *(Lưu ý đồng bộ tên constraint `ck_votes_valid_vote_value` trong ORM với tên `ck_votes_value` trong tài liệu thiết kế hệ thống khi tạo Alembic migration.)*
+- **Tính điểm công khai (`BR-09`):** Điểm của bài viết được tính trực tiếp bằng `COALESCE(SUM(value), 0)` trên bảng `votes` tại thời điểm truy vấn (không lưu trùng lặp ở bảng `articles` để tránh lệch dữ liệu). Ví dụ: đổi phiếu từ `+1` sang `-1` làm điểm giảm 2; hủy phiếu `-1` làm điểm tăng 1. [Mô hình Vote](../backend/app/models/vote.py)
 
-**Bài đã lưu · `bookmarks`**
+**Bài đã lưu · `bookmarks`** *(Áp dụng `BR-05`, `NFR-06`)*
 
-| Cột | Kiểu | Cho NULL | Giá trị mặc định / khóa | Ý nghĩa |
+| Cột | Kiểu | Cho NULL | Ràng buộc khóa / giá trị mặc định | Ý nghĩa |
 |---|---|---|---|---|
 | id | INTEGER | Không | PK, tự tăng | Định danh lượt lưu. |
-| user_id | INTEGER | Không | FK → users.id | Chủ danh sách cá nhân. |
-| article_id | INTEGER | Không | FK → articles.id | Bài được đánh dấu. |
-| created_at | TIMESTAMPTZ | Không | now() | Thời điểm lưu, dùng sắp xếp danh sách. |
+| user_id | INTEGER | Không | FK → `users.id` (`ON DELETE CASCADE`), có index, thuộc `uq_bookmarks_user_article` | Chủ danh sách cá nhân. |
+| article_id | INTEGER | Không | FK → `articles.id` (`ON DELETE CASCADE`), có index, thuộc `uq_bookmarks_user_article` | Bài được đánh dấu. |
+| created_at | TIMESTAMPTZ | Không | Mặc định `now()` | Thời điểm lưu, dùng sắp xếp danh sách cá nhân mới nhất trước. |
 
-`uq_bookmarks_user_article` bảo vệ cặp `(user_id, article_id)`. Bỏ lưu xóa đúng dòng của người gọi. Hai người có thể lưu cùng một bài. Danh sách cá nhân chỉ đọc những dòng gắn với danh tính từ JWT. [Mô hình Bookmark](../backend/app/models/bookmark.py) · [Khai báo timestamp](../backend/app/db/base.py)
+- **Chống trùng và phạm vi cá nhân (`BR-05`):** Ràng buộc duy nhất `uq_bookmarks_user_article` trên `(user_id, article_id)` ngăn lưu trùng cùng một bài cho cùng người dùng; nhiều thành viên khác nhau vẫn có thể cùng lưu một bài. Bỏ lưu xóa đúng dòng khớp cặp `(user_id, article_id)` của người gọi lấy từ JWT. Bảng không lưu `updated_at` vì lượt lưu chỉ tạo hoặc xóa. [Mô hình Bookmark](../backend/app/models/bookmark.py) · [Khai báo timestamp](../backend/app/db/base.py)
 
 ### 4.3. Đặc tả các bảng còn lại
 
@@ -172,24 +226,38 @@ Nội dung tổng hợp từ đặc tả giao diện hiện có để ghép báo
 
 Trên màn hình bài đã lưu, trạng thái rỗng dẫn về khám phá bài. Với bài đã mất quyền hiển thị, chỉ hiện thông báo “Bài viết không còn khả dụng” và thao tác bỏ lưu. Form bình luận giữ nội dung khi API trả lỗi. Đặc tả giao diện quy định thao tác bàn phím, trạng thái chờ/lỗi và ba kích thước 375, 768, 1440 px. [Đặc tả màn hình và luồng](DevConnect-Frontend-Specs.md) · [Prototype hiện có](prototype/devconnect-prototype.html)
 
-## 6. Đặc tả API và sơ đồ tuần tự tương tác · D09
+## 6. Đặc tả API và sơ đồ tuần tự tương tác
+
+*(Gói công việc D09 — Trần Văn Nguyên)*
 
 ### 6.1. Quy ước hợp đồng
 
-Các đường dẫn dưới đây nối sau `/api/v1`. Router ở phiên bản đối chiếu chỉ đăng ký health. Tên trường phản hồi chi tiết, cách phân trang luồng bình luận và cách truyền trạng thái mong muốn là đề xuất bàn giao cho frontend và backend. Danh tính người thao tác lấy từ Bearer JWT. Mọi truy vấn bài công khai cùng áp dụng `status='PUBLISHED' AND is_hidden=false AND deleted_at IS NULL` (BR-07). Quyền tác giả xem bản nháp qua trang quản lý là luồng riêng.
+Các đường dẫn dưới đây nối sau `/api/v1`. Router ở phiên bản đối chiếu chỉ đăng ký health. Tên trường phản hồi chi tiết, cách phân trang luồng bình luận và cách truyền trạng thái mong muốn là đề xuất bàn giao cho frontend và backend. Danh tính người thao tác lấy từ Bearer JWT. Mọi truy vấn bài công khai cùng áp dụng `status='PUBLISHED' AND is_hidden=false AND deleted_at IS NULL` (`BR-07`). Quyền tác giả xem bản nháp qua trang quản lý là luồng riêng.
 
 | Phương thức và đường dẫn | Quyền và dữ liệu gửi | Kết quả thành công | Lỗi đặc thù |
 |---|---|---|---|
-| GET `/articles/{id}/comments` | Công khai. Query page, page_size. Đề xuất thêm parent_id khi tải các reply của một gốc. | 200. Một trang bình luận gốc hoặc một trang reply của gốc đã chọn. Sắp xếp theo created_at rồi id tăng dần. | 404 bài không công khai hoặc cha ngoài bài. 422 tham số sai. |
-| POST `/articles/{id}/comments` | Thành viên. JSON gồm content và parent_id tùy chọn. | 201. Bình luận vừa tạo với id, parent_id, content, author, created_at. | 422 rỗng/quá dài. 404 bài hoặc cha không tìm được trong bài. 400 trả lời cấp hai hoặc cha đã bị xóa. |
-| DELETE `/comments/{id}` | Tác giả bình luận hoặc Admin kiểm duyệt nội dung vi phạm. Không có body. | 200. Trả id và trạng thái đã xóa. Giữ vị trí gốc có reply. Đề xuất xóa vật lý khi là lá. | 403 sai chủ sở hữu/quyền. 404 bình luận không tồn tại hoặc ngoài phạm vi nhìn thấy của người gọi. |
-| POST `/articles/{id}/vote` | Thành viên. JSON value nhận −1, 0, +1. | 200. user_vote là lựa chọn sau thao tác (0 nếu đã hủy), vote_score là điểm bài. | 422 giá trị ngoài miền. 404 bài không thể tương tác. |
-| POST `/articles/{id}/bookmark` | Thành viên. Đề xuất JSON saved kiểu boolean, true để lưu, false để bỏ. | 200. article_id và saved sau thao tác. Gửi lại cùng trạng thái cho cùng kết quả. | 422 thiếu/sai kiểu saved. 404 khi lưu bài không công khai. |
-| GET `/me/bookmarks` | Thành viên. Query page, page_size. | 200. Chỉ danh sách của người gọi, mới lưu trước, dùng id để phân thứ tự khi trùng thời gian. | 401 JWT hết hạn. 422 tham số sai. |
+| `GET /articles/{id}/comments` | Công khai. Query `page`, `page_size`. Đề xuất thêm `parent_id` khi tải các reply của một gốc. | `200`. Một trang bình luận gốc hoặc một trang reply của gốc đã chọn. Sắp xếp theo `created_at` rồi `id` tăng dần. | `404` bài không công khai hoặc cha ngoài bài. `422` tham số sai. |
+| `POST /articles/{id}/comments` | Thành viên. JSON gồm `content` và `parent_id` tùy chọn. | `201`. Bình luận vừa tạo với `id`, `parent_id`, `content`, `author`, `created_at`. | `422` rỗng/quá dài. `404` bài hoặc cha không tìm được trong bài. `400` trả lời cấp hai hoặc cha đã bị xóa. |
+| `DELETE /comments/{id}` | Tác giả bình luận hoặc Admin kiểm duyệt nội dung vi phạm. Không có body. | `200`. Trả `id` và trạng thái đã xóa. Giữ vị trí gốc có reply. Đề xuất xóa vật lý khi là lá. | `403` sai chủ sở hữu/quyền. `404` bình luận không tồn tại hoặc ngoài phạm vi nhìn thấy của người gọi. |
+| `POST /articles/{id}/vote` | Thành viên. JSON `value` nhận `-1`, `0`, `+1`. | `200`. `user_vote` là lựa chọn sau thao tác (`0` nếu đã hủy), `vote_score` là điểm bài. | `422` giá trị ngoài miền. `404` bài không thể tương tác. |
+| `POST /articles/{id}/bookmark` | Thành viên. Đề xuất JSON `saved` kiểu boolean (`true` để lưu, `false` để bỏ). | `200`. `article_id` và `saved` sau thao tác. Gửi lại cùng trạng thái cho cùng kết quả. | `422` thiếu/sai kiểu `saved`. `404` khi lưu bài không công khai. |
+| `GET /me/bookmarks` | Thành viên. Query `page`, `page_size`. | `200`. Chỉ danh sách của người gọi, mới lưu trước, dùng `id` để phân thứ tự khi trùng thời gian. | `401` JWT hết hạn. `422` tham số sai. |
 
-Mọi thao tác yêu cầu đăng nhập trả 401 khi thiếu hoặc hết hạn token. Với bình luận do người khác viết trên bài công khai, tác giả **bài viết** cũng nhận 403 khi xóa nếu họ thiếu quyền kiểm duyệt. Admin không được dùng đường dẫn bình luận để truy ra Draft của người khác.
+Mọi thao tác yêu cầu đăng nhập trả `401` khi thiếu hoặc hết hạn token. Với bình luận do người khác viết trên bài công khai, tác giả **bài viết** cũng nhận `403` khi xóa nếu họ thiếu quyền kiểm duyệt. Admin không được dùng đường dẫn bình luận để truy ra Draft của người khác (ADR-0001 #1).
 
-**Ví dụ dữ liệu trao đổi** (ID và thời gian minh họa). Với POST bình luận, client gửi `{"content":"Ví dụ này chạy trên Python nào?","parent_id":null}`. API trả 201 với cấu trúc sau.
+**Bảng mã lỗi chuẩn** (khớp `backend/app/core/exceptions.py` và `backend/app/main.py`, bọc trong `{"success": false, "error": {"code", "message", "details"}}`):
+
+| HTTP | `error.code` | Ngữ cảnh áp dụng trong nhóm tương tác |
+|---|---|---|
+| `400` | `BUSINESS_RULE_VIOLATION` | Trả lời vào bình luận cấp 2 (`BR-06`) hoặc trả lời bình luận cha đã bị xóa (`is_deleted=true`). |
+| `401` | `UNAUTHORIZED` | Thiếu header `Authorization: Bearer ...`, token sai hoặc đã hết hạn. |
+| `403` | `FORBIDDEN` | Người gọi xóa bình luận không phải của mình và không có `role = ADMIN` (kể cả tác giả bài viết). |
+| `404` | `RESOURCE_NOT_FOUND` | Bài viết không tồn tại/chưa công khai/đã ẩn/đã xóa mềm; bình luận không tồn tại hoặc cha không thuộc cùng bài. |
+| `422` | `VALIDATION_ERROR` | `content` rỗng/quá dài, `value` ngoài `{-1, 0, 1}`, thiếu/sai kiểu `saved`, hoặc `page < 1` / `page_size` ngoài `[1, 50]`. |
+
+**Ví dụ dữ liệu trao đổi** (ID và thời gian minh họa).
+
+1. *Tạo bình luận (`POST /api/v1/articles/42/comments`)* — Request: `{"content":"Ví dụ này chạy trên Python nào?","parent_id":null}` → `201 Created`:
 
 ```json
 {
@@ -205,22 +273,66 @@ Mọi thao tác yêu cầu đăng nhập trả 401 khi thiếu hoặc hết hạ
 }
 ```
 
-| Trường hợp | Request | Phần data hoặc error trong phản hồi |
-|---|---|---|
-| Trả lời bình luận 73 | POST comments, `{"content":"Python 3.11","parent_id":73}` | 201, bình luận mới có parent_id bằng 73. |
-| Gửi trả lời vào bình luận cấp hai | POST comments với parent_id là ID của reply | 400, `{"code":"BUSINESS_RULE_VIOLATION","message":"Chỉ hỗ trợ bình luận tối đa hai cấp.","details":null}`. |
-| Xóa gốc có trả lời | DELETE comments/73 | 200, `{"id":73,"is_deleted":true}`. Khi đọc lại, gốc đã ẩn nội dung, danh sách replies còn nguyên. |
-| Đổi phiếu +1 thành −1 khi bài đang có 5 điểm | POST vote, `{"value":-1}` | 200, `{"user_vote":-1,"vote_score":3}`. |
-| Hủy phiếu trên | POST vote, `{"value":0}` | 200, `{"user_vote":0,"vote_score":4}` nếu chưa có thao tác khác. |
-| Lưu rồi bỏ lưu bài 42 | POST bookmark, lần lượt `{"saved":true}` và `{"saved":false}` | 200, lần lượt `{"article_id":42,"saved":true}` và `{"article_id":42,"saved":false}`. |
-| Xem bài đã lưu | GET me/bookmarks?page=1&page_size=10 | Mỗi phần tử gồm article_id, saved_at và article (slug, title) nếu còn công khai. Với bài mất quyền xem, article=null và chỉ dùng article_id đã lưu để bỏ lưu. |
+2. *Danh sách bình luận gốc (`GET /api/v1/articles/42/comments?page=1&page_size=10`)* → `200 OK`:
 
-Danh sách trả `{"success":true,"data":[],"meta":{"page":1,"page_size":10,"total_items":0,"total_pages":0}}` khi rỗng. Mặc định page=1, page_size=10, tối đa 50. Trang dương vượt phạm vi trả danh sách rỗng và tổng thật. Với GET comments, mỗi gốc có thêm `is_deleted` và `reply_count`. Khi mở luồng, UI gửi `?parent_id=73&page=1` để lấy reply có thông tin tác giả, nội dung và thời gian. total_items đếm số gốc hoặc số reply trong luồng đã chọn. Cách này giữ giới hạn 50 ngay cả khi một gốc có hàng trăm reply. Với lỗi, trường error nằm cạnh `success:false`. [Router hiện tại](../backend/app/api/v1/router.py) · [Schema chung](../backend/app/schemas/common.py) · [Bộ xử lý lỗi](../backend/app/main.py)
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 73,
+      "parent_id": null,
+      "content": "Bình luận đã bị xóa",
+      "is_deleted": true,
+      "reply_count": 2,
+      "author": null,
+      "created_at": "2026-12-02T09:00:00+07:00"
+    }
+  ],
+  "meta": {"page": 1, "page_size": 10, "total_items": 1, "total_pages": 1}
+}
+```
+
+3. *Danh sách bài đã lưu (`GET /api/v1/me/bookmarks?page=1&page_size=10`)* — minh họa một bài còn công khai và một bài đã mất quyền hiển thị (`article: null`, không rò rỉ tiêu đề/slug/tác giả):
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "article_id": 42,
+      "saved_at": "2026-12-02T09:15:00+07:00",
+      "article": {"slug": "toi-uu-truy-van-postgresql", "title": "Tối ưu truy vấn PostgreSQL"}
+    },
+    {
+      "article_id": 19,
+      "saved_at": "2026-12-01T20:00:00+07:00",
+      "article": null
+    }
+  ],
+  "meta": {"page": 1, "page_size": 10, "total_items": 2, "total_pages": 1}
+}
+```
+
+| Trường hợp | Request | Phần `data` hoặc `error` trong phản hồi |
+|---|---|---|
+| Trả lời bình luận 73 | `POST /articles/42/comments`, `{"content":"Python 3.11","parent_id":73}` | `201`, bình luận mới có `parent_id = 73`. |
+| Gửi trả lời vào bình luận cấp hai | `POST /articles/42/comments` với `parent_id` là ID của reply | `400`, `{"code":"BUSINESS_RULE_VIOLATION","message":"Chỉ hỗ trợ bình luận tối đa hai cấp.","details":null}`. |
+| Xóa gốc có trả lời | `DELETE /comments/73` | `200`, `{"id":73,"is_deleted":true}`. Khi đọc lại, gốc ẩn nội dung cũ và tác giả, các reply còn nguyên. |
+| Đổi phiếu `+1` thành `-1` khi bài đang có 5 điểm | `POST /articles/42/vote`, `{"value":-1}` | `200`, `{"user_vote":-1,"vote_score":3}`. |
+| Hủy phiếu trên | `POST /articles/42/vote`, `{"value":0}` | `200`, `{"user_vote":0,"vote_score":4}` nếu chưa có thao tác khác. |
+| Lưu rồi bỏ lưu bài 42 | `POST /articles/42/bookmark`, lần lượt `{"saved":true}` và `{"saved":false}` | `200`, lần lượt `{"article_id":42,"saved":true}` và `{"article_id":42,"saved":false}`. |
+| Bỏ lưu bài 19 đã bị ẩn | `POST /articles/19/bookmark`, `{"saved":false}` | `200`, `{"article_id":19,"saved":false}` (dọn danh sách cá nhân mà không tiết lộ metadata bài). |
+
+Danh sách trả `{"success":true,"data":[],"meta":{"page":1,"page_size":10,"total_items":0,"total_pages":0}}` khi rỗng. Mặc định `page=1`, `page_size=10`, tối đa `50` (`NFR-02`). Trang dương vượt phạm vi trả danh sách rỗng và tổng thật. Với `GET /articles/{id}/comments`, khi mở luồng trả lời, UI gửi `?parent_id=73&page=1` để lấy reply theo trang; `total_items` đếm số gốc hoặc số reply trong luồng đã chọn, giữ giới hạn 50 ngay cả khi một gốc có nhiều reply. [Router hiện tại](../backend/app/api/v1/router.py) · [Schema chung](../backend/app/schemas/common.py) · [Bộ xử lý lỗi](../backend/app/main.py)
 
 ### 6.2. Bình luận hai cấp
 
+**Luồng đăng bình luận gốc và trả lời (`POST /api/v1/articles/{id}/comments`):**
+
 ```mermaid
 sequenceDiagram
+    autonumber
     participant UI as Trang bài viết
     participant API as CommentRouter
     participant S as InteractionService
@@ -230,24 +342,57 @@ sequenceDiagram
     S->>DB: Đọc bài công khai, kiểm tra cha trong cùng bài
     alt Bài hoặc cha không truy cập được
         S-->>API: Không tìm thấy tài nguyên
-        API-->>UI: 404
+        API-->>UI: 404 RESOURCE_NOT_FOUND
     else Cha là reply hoặc đã bị xóa
-        S-->>API: Vi phạm điều kiện trả lời
-        API-->>UI: 400, giữ nội dung đang soạn
+        S-->>API: Vi phạm điều kiện trả lời (BR-06)
+        API-->>UI: 400 BUSINESS_RULE_VIOLATION, giữ nội dung đang soạn
     else Bình luận gốc hoặc trả lời hợp lệ
         S->>DB: Ghi bình luận và commit
         DB-->>S: Bình luận mới, tác giả và thời gian
         S-->>API: Bình luận đã lưu
-        API-->>UI: 201, chèn vào đúng luồng
+        API-->>UI: 201 Created, chèn vào đúng luồng
     end
 ```
 
-Trước khi ghi, backend trim và từ chối nội dung rỗng hoặc quá dài (422). Giới hạn ký tự cụ thể còn cần thống nhất để bộ đếm UI và schema dùng cùng giá trị. Nội dung bình luận được hiển thị dưới dạng văn bản an toàn. Khi xóa gốc có trả lời, bản ghi đánh dấu xóa phải che cả nội dung cũ trong phản hồi API.
+**Luồng xóa bình luận (`DELETE /api/v1/comments/{id}`):**
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as Trang bài viết
+    participant API as CommentRouter
+    participant S as InteractionService
+    participant DB as PostgreSQL
+    UI->>API: DELETE /comments/{id} (JWT)
+    API->>S: Yêu cầu xóa với current_user
+    S->>DB: Đọc bình luận kèm trạng thái bài viết
+    alt Không tồn tại hoặc thuộc bài không truy cập được
+        S-->>API: Không tìm thấy tài nguyên
+        API-->>UI: 404 RESOURCE_NOT_FOUND
+    else Không phải tác giả bình luận và không phải Admin
+        S-->>API: Từ chối quyền (kể cả tác giả bài viết)
+        API-->>UI: 403 FORBIDDEN
+    else Đủ quyền xóa
+        S->>DB: Khóa/kiểm tra bình luận có reply hay không
+        alt Là bình luận gốc có reply
+            S->>DB: UPDATE comments SET is_deleted=true rồi commit
+            S-->>API: {id, is_deleted: true}
+            API-->>UI: 200 OK, hiển thị "Bình luận đã bị xóa" và giữ replies
+        else Không có reply (bình luận lá)
+            S->>DB: Xóa bản ghi theo chính sách thống nhất rồi commit
+            S-->>API: {id, is_deleted: true}
+            API-->>UI: 200 OK, gỡ bình luận khỏi danh sách
+        end
+    end
+```
+
+Trước khi ghi, backend `trim()` và từ chối nội dung rỗng hoặc quá dài (`422`). Giới hạn ký tự cụ thể còn cần thống nhất để bộ đếm UI và schema dùng cùng giá trị. Nội dung bình luận được hiển thị dưới dạng văn bản thuần an toàn (`NFR-05`). Khi xóa gốc có trả lời, phản hồi đọc lại phải che cả nội dung cũ và thông tin tác giả của bình luận gốc đã xóa.
 
 ### 6.3. Đánh giá bài viết
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant UI as Nút đánh giá
     participant API as VoteRouter
     participant S as InteractionService
@@ -255,22 +400,28 @@ sequenceDiagram
     UI->>API: POST vote (JWT, value)
     API->>S: Đặt lựa chọn cho người gọi
     S->>DB: Mở giao dịch và kiểm tra bài công khai
-    alt value bằng 0
-        S->>DB: Xóa phiếu của người gọi nếu có
-    else value bằng +1 hoặc -1
-        S->>DB: Thêm hoặc cập nhật theo khóa (user_id, article_id)
+    alt Bài không tồn tại hoặc không công khai
+        S-->>API: Không tìm thấy tài nguyên
+        API-->>UI: 404 RESOURCE_NOT_FOUND
+    else Bài công khai hợp lệ
+        alt value bằng 0
+            S->>DB: Xóa phiếu của người gọi nếu có
+        else value bằng +1 hoặc -1
+            S->>DB: Thêm hoặc cập nhật theo khóa (user_id, article_id)
+        end
+        S->>DB: Tính COALESCE(SUM(value), 0) của bài rồi commit
+        S-->>API: Lựa chọn và điểm sau thao tác
+        API-->>UI: 200 OK, cập nhật nút và điểm
     end
-    S->>DB: Tính SUM(value) của bài rồi commit
-    S-->>API: Lựa chọn và điểm sau thao tác
-    API-->>UI: 200, cập nhật nút và điểm
 ```
 
-**Quy ước đề xuất để duyệt.** UC-04 mô tả bấm lại nút đang chọn để hủy. Sơ đồ cũ trong System Design cho phép server tự đảo trạng thái khi nhận lại cùng giá trị, còn ADR-0001 ghi nhận quyết định này đang mở. Đề xuất để UI gửi `value=0` khi người dùng bấm lại, còn server hiểu mỗi request là trạng thái đích. Nhờ đó, gửi lại một request `+1` do mất phản hồi vẫn giữ một phiếu +1. Hủy khi chưa có phiếu trả 200 với user_vote=0. Service dùng upsert theo khóa duy nhất, tính điểm trong giao dịch và chỉ trả thành công sau commit.
+**Quy ước đề xuất để duyệt.** UC-04 mô tả bấm lại nút đang chọn để hủy. Sơ đồ cũ trong System Design cho phép server tự đảo trạng thái khi nhận lại cùng giá trị, còn ADR-0001 ghi nhận quyết định này đang mở. Đề xuất để UI gửi `value=0` khi người dùng bấm lại, còn server hiểu mỗi request là trạng thái đích (idempotent). Nhờ đó, gửi lại một request `+1` do mất phản hồi vẫn giữ một phiếu `+1`. Hủy khi chưa có phiếu trả `200` với `user_vote=0`. Service dùng upsert theo khóa duy nhất `uq_votes_user_article`, tính điểm trong giao dịch và chỉ trả thành công sau commit.
 
 ### 6.4. Lưu và bỏ lưu bài
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant UI as Bài viết hoặc danh sách đã lưu
     participant API as BookmarkRouter
     participant S as InteractionService
@@ -278,30 +429,41 @@ sequenceDiagram
     UI->>API: POST bookmark (JWT, saved)
     API->>S: Đặt trạng thái lưu cho người gọi
     alt saved là true
-        S->>DB: Kiểm tra bài công khai, thêm nếu chưa có
+        S->>DB: Kiểm tra bài công khai
+        alt Bài không công khai
+            S-->>API: Không tìm thấy tài nguyên
+            API-->>UI: 404 RESOURCE_NOT_FOUND
+        else Bài công khai
+            S->>DB: Thêm theo (user_id, article_id), bỏ qua nếu đã tồn tại
+            DB-->>S: Hoàn tất giao dịch
+            S-->>API: {article_id, saved: true}
+            API-->>UI: 200 OK, cập nhật nút lưu
+        end
     else saved là false
-        S->>DB: Xóa theo user_id và article_id nếu có
+        S->>DB: Xóa theo (user_id, article_id) nếu có rồi commit
+        S-->>API: {article_id, saved: false}
+        API-->>UI: 200 OK, cập nhật nút lưu
     end
-    DB-->>S: Hoàn tất giao dịch
-    S-->>API: Trạng thái sau thao tác
-    API-->>UI: 200, cập nhật nút lưu
     UI->>API: GET me/bookmarks (JWT, page, page_size)
     API->>S: Lấy trang của người gọi
-    S->>DB: Đọc bookmark cá nhân và lọc metadata bài theo quyền
+    S->>DB: Đọc bookmark cá nhân và lọc metadata bài theo BR-07
     S-->>API: Các mục đã lưu và tổng số
-    API-->>UI: 200, danh sách và meta
+    API-->>UI: 200 OK, danh sách và meta
 ```
 
-UC-03 yêu cầu thao tác lưu lặp lại an toàn. Body `saved` là đề xuất cụ thể hóa route POST hiện có trong thiết kế. Khi lưu, chèn có xử lý xung đột dựa trên khóa duy nhất. Khi bỏ lưu, xóa theo cặp chủ sở hữu–bài viết và trả cùng kết quả nếu quan hệ đã mất. Cách này cho phép dọn bài đã ẩn khỏi danh sách mà không tiết lộ tiêu đề, slug, tác giả hoặc nội dung.
+UC-03 yêu cầu thao tác lưu lặp lại an toàn. Body `saved` là đề xuất cụ thể hóa route `POST` hiện có trong thiết kế. Khi lưu (`saved=true`), chèn có xử lý xung đột dựa trên khóa duy nhất `uq_bookmarks_user_article`. Khi bỏ lưu (`saved=false`), xóa theo cặp chủ sở hữu–bài viết và trả `200` ngay cả khi quan hệ đã mất. Cách này cho phép dọn bài đã bị ẩn/xóa khỏi danh sách mà không tiết lộ tiêu đề, slug, tác giả hoặc nội dung.
 
 ### 6.5. Truy vết và các điểm cần chốt
 
 | Chức năng | Yêu cầu và quy tắc | Dấu hiệu thiết kế đáp ứng |
 |---|---|---|
-| Bookmark | US-03 / UC-03 / F-BOOKMARK-01 · BR-05 · NFR-02, 04, 06 | Khóa duy nhất, danh sách theo JWT, phân trang và phân biệt lưu với bỏ lưu. |
-| Vote | US-04 / UC-04 / F-VOTE-01 · BR-05, 09 · NFR-04, 06, 11 | Một phiếu cho một cặp, đổi/hủy trong giao dịch, điểm tính từ phiếu hiện hữu. Log method, path, status, thời gian và request ID, loại token khỏi log. |
-| Bình luận | US-05 / UC-05 / F-CMT-01 · BR-06 · NFR-04, 05, 06, 09 | Kiểm tra cha và quyền xóa ở service, hiển thị an toàn, báo lỗi cạnh ô nhập và giữ nội dung người dùng. |
+| Bookmark | US-03 / UC-03 / F-BOOKMARK-01 · BR-05 · NFR-02, 04, 06 | Khóa duy nhất `uq_bookmarks_user_article`, danh sách theo JWT, phân trang chuẩn 10/50 và tách rõ lưu với bỏ lưu. |
+| Vote | US-04 / UC-04 / F-VOTE-01 · BR-05, 09 · NFR-04, 06, 11 | Một phiếu cho một cặp (`uq_votes_user_article`), đổi/hủy trong giao dịch, điểm tính động từ `SUM(value)`. Log method, path, status, thời gian và request ID, loại token khỏi log. |
+| Bình luận | US-05 / UC-05 / F-CMT-01 · BR-06 · NFR-04, 05, 06, 09 | Kiểm tra cha 2 cấp và quyền xóa ở service, hiển thị văn bản an toàn, báo lỗi cạnh ô nhập và giữ nội dung người dùng. |
 
-Quân và Trường cần xác nhận cách gửi trạng thái đích cho vote/bookmark, giới hạn độ dài bình luận và chính sách xóa bình luận lá khi duyệt hợp đồng. Khi có bản D08 của Việt, Nguyên sẽ ghép luồng màn hình đã bàn giao vào mục 5. Bản HTML và bước kiểm tra hiển thị thuộc D11/D13.
+**Các điểm cần chốt trước khi đóng gói bản nộp PA03 (D12 → D11/D13/D14):**
 
-**Tài liệu đối chiếu.** [SRS, use case và ma trận truy vết](DevConnect-AnalysisReport.md) · [Kiến trúc](ARCHITECTURE.md) · [Thiết kế hệ thống](SYSTEM_DESIGN.md) · [Quy trình và quy ước API](DEVELOPMENT_PROCESS.md) · [Phân công PA03](../outputs/pa03-pa04-20261201/DevConnect_PhanCong_PA03_PA04.xlsx).
+1. Quân và Trường xác nhận 3 quy ước đang đề xuất: (a) gửi trạng thái đích cho vote (`value=0`) và bookmark (`saved: bool`), (b) giới hạn độ dài tối đa của `comments.content`, và (c) chính sách xóa vật lý cho bình luận lá.
+2. Ghép đầy đủ bàn giao của các thành viên vào Mục 3 (`D03`), Mục 4.1 & 4.3 (`D04`, `D05`, `D07`), Mục 5 (`D08`) và danh mục API (`D10`), đồng thời chốt `% đóng góp` thực tế tại Mục 1.
+3. Khi chuyển sang bản nộp độc lập `1 MD + 1 HTML`, gỡ bảng theo dõi bàn giao nội bộ đầu tài liệu và thay các liên kết tương đối trỏ ra ngoài file thành tên tài liệu tham chiếu để không phát sinh link hỏng khi mở trên máy khác.
+
