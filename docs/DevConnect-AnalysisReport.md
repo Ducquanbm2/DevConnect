@@ -380,7 +380,7 @@ flowchart LR
 | **Tác nhân** | Quản trị viên |
 | **Điều kiện tiên quyết** | JWT hợp lệ với role Admin. |
 | **Kết quả** | Bài được ẩn hoặc xóa theo lựa chọn; người đọc công khai không còn truy cập được. |
-| **Kịch bản chính** | 1. Admin mở Admin Panel và lọc danh sách bài.<br>2. Admin xem metadata/nội dung cần kiểm duyệt.<br>3. Admin chọn Hide và nhập lý do.<br>4. Backend kiểm tra role, cập nhật trạng thái và ghi log thao tác.<br>5. Bài bị loại khỏi danh sách, tìm kiếm và URL công khai. |
+| **Kịch bản chính** | 1. Admin mở Admin Panel và lọc bài `PUBLISHED` hoặc `HIDDEN`.<br>2. Admin xem metadata/nội dung của bài thuộc phạm vi kiểm duyệt; Draft của người khác không được liệt kê.<br>3. Admin chọn Hide và nhập lý do.<br>4. Backend kiểm tra role, cập nhật trạng thái và ghi log thao tác.<br>5. Bài bị loại khỏi danh sách, tìm kiếm và URL công khai. |
 | **Kịch bản phụ** | A1. Chọn Delete: hệ thống hiển thị xác nhận có hậu quả; sau xác nhận mới xóa theo chính sách.<br>A2. Tài khoản không phải Admin: trả 403, không thay đổi dữ liệu.<br>A3. Bài đã đổi trạng thái bởi Admin khác: trả trạng thái hiện tại và yêu cầu tải lại. |
 | **Ràng buộc phi chức năng** | NFR-04, NFR-06, NFR-11, NFR-12 |
 

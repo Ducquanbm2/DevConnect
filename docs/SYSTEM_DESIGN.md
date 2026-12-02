@@ -416,7 +416,7 @@ Tất cả các endpoint đều bắt đầu bằng `/api/v1`.
 | **Votes** (Nguyên) | `POST` | `/api/v1/articles/{id}/vote` | User | Upvote (`+1`), Downvote (`-1`) hoặc hủy vote (`0`) (`US-04`) |
 | **Bookmarks**(Nguyên)| `GET` | `/api/v1/me/bookmarks` | User | Xem danh sách bài viết đã lưu (`US-03`) |
 | | `POST` | `/api/v1/articles/{id}/bookmark` | User | Thêm / Bỏ lưu bài viết (`US-03`) |
-| **Admin** (Trường) | `GET` | `/api/v1/admin/articles` | Admin | Liệt kê bài viết để kiểm duyệt (`US-09`) |
+| **Admin** (Trường) | `GET` | `/api/v1/admin/articles` | Admin | Liệt kê bài `PUBLISHED`/`HIDDEN` để kiểm duyệt; không liệt kê Draft của người khác (`US-09`) |
 | | `PATCH` | `/api/v1/admin/articles/{id}/moderation` | Admin | Ẩn (`hide`), Hiện (`unhide`) hoặc Xóa (`delete`) bài vi phạm (`US-09`) |
 | | `POST` | `/api/v1/admin/tags` | Admin | Tạo Tag mới (`US-10`) |
 | | `PUT` | `/api/v1/admin/tags/{id}` | Admin | Sửa thông tin Tag (`US-10`) |

@@ -96,7 +96,12 @@ Nguyên tắc bắt buộc:
 - Không commit secret hoặc file `.env`.
 - Password phải được hash; không lưu plaintext.
 - JWT và permission check phải xử lý ở backend; frontend chỉ là lớp hiển thị.
-- Draft chỉ trả về cho owner hoặc Admin theo rule nghiệp vụ.
+- Draft chỉ trả về cho chính owner. Admin không được đọc nội dung hoặc metadata của Draft người khác; vùng kiểm duyệt chỉ gồm bài `PUBLISHED` và bài `HIDDEN`.
+- Xóa bài dùng soft delete qua `deleted_at`; bản ghi đã xóa bị loại khỏi mọi truy vấn công khai và không truy cập được qua URL công khai.
+- Email được chuẩn hóa `trim().lower()` tại service và được bảo vệ bằng functional unique index `LOWER(email)` trong PostgreSQL.
+- Health check được tách theo tầng: Backend kiểm tra API và PostgreSQL bằng truy vấn nhẹ; Frontend có health route hoặc Docker healthcheck riêng.
+- Nginx là thành phần bắt buộc trong kiến trúc tổng thể và bản Demo/Release. Môi trường dev có thể gọi trực tiếp port Frontend/Backend để debug; Nginx được tích hợp ở giai đoạn triển khai.
+- Quy trình chính thức là Waterfall theo các giai đoạn của môn học; Scrum-lite với sprint một tuần chỉ dùng để quản lý công việc nội bộ.
 - Các quan hệ cần uniqueness (vote, bookmark, tag normalized name) phải có database constraint, không chỉ kiểm tra ở UI.
 - Upload file cần giới hạn loại file, kích thước và quyền truy cập trước khi triển khai thật.
 
@@ -106,8 +111,9 @@ Nguyên tắc bắt buộc:
 - Cách lưu ảnh: local storage cho development, object storage cho deployment nếu cần.
 - Chiến lược refresh token/session.
 - Pagination convention (`page/page_size` hoặc `cursor`).
-- Soft delete hay hard delete cho từng loại dữ liệu.
+- Vote lặp lại lựa chọn hiện tại sẽ hủy vote hay giữ nguyên.
 - Quy tắc cấp tài khoản Admin ban đầu.
 - Cách seed dữ liệu demo và reset database local.
+- Quy tắc lưu trữ ảnh và quyền truy cập thư mục `/uploads`.
 
 Các quyết định này nên được ghi thành issue hoặc ADR trước khi module tương ứng bắt đầu.

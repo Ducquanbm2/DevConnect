@@ -58,7 +58,7 @@
   - User Guide & Final Presentation Slides (≥15 slides)
 
 ## Development Process
-- **Methodology:** Scrum-lite (1-week sprints executed within broader course milestone phases)
+- **Methodology:** Waterfall theo các giai đoạn bàn giao của môn học; nhóm dùng Scrum-lite với sprint một tuần để quản lý công việc nội bộ trong từng giai đoạn.
 - **Sprint Duration:** 1 week
 - **Issue Tracking:** Jira & Notion (sprint backlog, task assignment, burndown tracking)
 - **Source Control:** GitHub (Gitflow workflow: `main` for release, `develop` for integration, `feature/*` for tasks)
