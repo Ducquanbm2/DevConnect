@@ -2,13 +2,15 @@
 
 **Môn học** Nhập môn Công nghệ Phần mềm · **Người tổng hợp** Trần Văn Nguyên, 24120205
 
-**Bản làm việc ngày 02/12/2026** · Đối chiếu mã nguồn tại `develop@6a61a9f`.
+**Bản làm việc ngày 03/12/2026** · Đối chiếu mã nguồn tại `develop@4a131b4`.
 
 DevConnect cho phép tác giả xuất bản bài viết kỹ thuật bằng Markdown và tổ chức chúng thành chuỗi học tập. Độc giả có thể tìm bài công khai theo tiêu đề hoặc nhãn. Thành viên có thể lưu, đánh giá và thảo luận ngay trên bài đọc. Báo cáo trình bày mô hình nghiệp vụ của toàn hệ thống, cấu trúc lưu trữ và hợp đồng giữa giao diện và API cho ba loại tương tác này.
 
 | Nội dung | Đầu vào và tình trạng bàn giao |
 |---|---|
-| D02 · Mô hình quan niệm | Mục 2. Đã bổ sung thuộc tính ngữ nghĩa và phân biệt với ERD vật lý. Quân phụ trách duyệt. ADR của D01 đang chờ Trường rà soát. |
+| D01 · Baseline và quyết định | [ADR-0001](adr/0001-pa03-baseline-decisions.md) đã chốt các quy tắc Draft, ownership, soft delete, comment, vote, bookmark, seed, upload, health và API. Trường phụ trách peer-review; chưa nghiệm thu chính thức. |
+| D02 · Mô hình quan niệm | Mục 2. Đã hoàn thiện thực thể, quan hệ, cardinality, ràng buộc nghiệp vụ và phân biệt với ERD vật lý. Quân phụ trách review; chưa nghiệm thu chính thức. |
+| D03 · Kiến trúc và cây phân rã | Mục 3. Đã bổ sung kiến trúc 3 tầng, Nginx Demo/Release, cây module, boundary Router/Schema/Service/Model, luồng request, transaction, bảo mật, triển khai và truy vết US/BR/NFR. Trường phụ trách review; chưa nghiệm thu chính thức. |
 | D06 · Dữ liệu tương tác | Mục 4.2. Đã đối chiếu ba model, lớp timestamp dùng chung và gắn mã BR-05/06/09. Trường phụ trách duyệt, đối chiếu lại khi bàn giao ERD D04. |
 | D09 · API và tuần tự tương tác | Mục 6. Đã bổ sung sơ đồ tuần tự xóa bình luận, mã lỗi chuẩn và ví dụ phân trang. Quân phụ trách duyệt sau khi có D03 và D06. |
 | D12 · Tổng hợp báo cáo | Các mục kiến trúc, ERD, dữ liệu còn lại và UI hiện giữ khung tổng hợp tạm từ tài liệu có sẵn, chờ ghép bản bàn giao D03–D05, D07, D08, D10 và xác nhận % đóng góp thực tế của nhóm trước khi chốt và chuyển sang định dạng nộp độc lập. |
@@ -79,21 +81,38 @@ classDiagram
     ThanhVien "1" --> "0..*" BaiViet : viết
     ThanhVien "1" --> "0..*" ChuoiBai : biên soạn
     BaiViet "0..*" -- "0..5" Nhan : gắn nhãn
-    ChuoiBai "0..*" -- "0..*" BaiViet : sắp thứ tự
+    ChuoiBai "0..*" -- "0..*" BaiViet : chứa theo thứ tự
     ThanhVien "1" --> "0..*" BinhLuan : viết
     BaiViet "1" --> "0..*" BinhLuan : có thảo luận
-    BinhLuan "0..1" <-- "0..*" BinhLuan : trả lời bình luận gốc
+    BinhLuan "0..1" <-- "0..*" BinhLuan : reply tới bình luận gốc
     ThanhVien "1" --> "0..*" PhieuDanhGia : chọn mức đánh giá
     BaiViet "1" --> "0..*" PhieuDanhGia : nhận đánh giá
     ThanhVien "1" --> "0..*" LuotLuu : đánh dấu để đọc lại
     BaiViet "1" --> "0..*" LuotLuu : được lưu
 ```
 
+### Quy ước đọc mô hình và ràng buộc nghiệp vụ
+
+Trong các quan hệ trên, bội số đứng cạnh một thực thể mô tả số lượng thực thể ở phía đối diện mà một thực thể có thể liên kết. Các ràng buộc sau là quy tắc nghiệp vụ, không phải chi tiết cài đặt bảng:
+
+| Quan hệ | Cardinality | Ràng buộc cần giữ khi triển khai |
+|---|---:|---|
+| Thành viên – Bài viết | `1 – 0..*` | Mỗi bài có đúng một tác giả; chỉ owner được sửa, xóa hoặc đổi trạng thái. |
+| Thành viên – Chuỗi bài | `1 – 0..*` | Mỗi Series có đúng một owner; chỉ owner quản lý Series. |
+| Bài viết – Nhãn | `0..* – 0..5` | Một Tag dùng được cho nhiều bài; mỗi bài tối đa 5 Tag. |
+| Chuỗi bài – Bài viết | `0..* – 0..*` | Chỉ bài Published của cùng tác giả được thêm; quan hệ có thuộc tính nghiệp vụ `position`. |
+| Bài viết – Bình luận | `1 – 0..*` | Chỉ bài Published, không hidden và chưa xóa mới nhận bình luận công khai. |
+| Bình luận – Bình luận | `1 gốc – 0..* reply` | Reply có tối đa một parent, parent phải là bình luận gốc cùng bài; không cho cấp 3. |
+| Thành viên – Vote – Bài viết | `tối đa 1/cặp` | Một user có tối đa một vote trên một bài; vote có thể đổi hoặc hủy. |
+| Thành viên – Lượt lưu – Bài viết | `tối đa 1/cặp` | Một user có tối đa một bookmark trên một bài; trạng thái lưu thuộc riêng user đó. |
+
+Mô hình không biểu diễn `Admin` như một thực thể riêng vì Admin là vai trò của `Thành viên`. Tương tự, `Search`, `Upload` và `Nginx` là chức năng/thành phần hệ thống, không phải thực thể nghiệp vụ được lưu trong mô hình quan niệm.
+
 **Phân biệt mô hình quan niệm với ERD vật lý (Mục 4.1):**
 
-- **Biểu diễn quan hệ nhiều–nhiều:** Mô hình quan niệm thể hiện trực tiếp quan hệ nghiệp vụ `Bài viết — Nhãn` (`0..*` – `0..5`) và `Chuỗi bài — Bài viết` (`0..*` – `0..*`), chưa tách thành hai bảng liên kết vật lý `article_tags` và `series_articles` (cùng cột `position` lưu thứ tự).
+- **Biểu diễn quan hệ nhiều–nhiều:** Mô hình quan niệm thể hiện trực tiếp quan hệ nghiệp vụ `Bài viết — Nhãn` (`0..*` – `0..5`) và `Chuỗi bài — Bài viết` (`0..*` – `0..*`). Khi ánh xạ vật lý, quan hệ đầu tiên tách thành `article_tags`; quan hệ thứ hai tách thành `series_articles` và giữ thuộc tính `position`.
 - **Ẩn chi tiết cài đặt CSDL:** Mô hình chỉ giữ thuộc tính ngữ nghĩa để thống nhất nghiệp vụ, chưa đưa vào khóa chính tự tăng (`id`), khóa ngoại (`author_id`, `user_id`, `article_id`, `parent_id`), cột phục vụ kỹ thuật (`password_hash`, `slug`, `normalized_name`, `created_at`, `updated_at`, `deleted_at`) hay kiểu dữ liệu PostgreSQL và chỉ mục.
-- **Vai trò khác nhau:** Mô hình quan niệm chốt phạm vi thực thể và quy tắc nghiệp vụ (`BR-01` đến `BR-10`); ERD và đặc tả ở Mục 4 ánh xạ trực tiếp xuống 9 bảng ORM trong PostgreSQL 15.
+- **Vai trò khác nhau:** Mô hình quan niệm chốt phạm vi thực thể và quy tắc nghiệp vụ (`BR-01` đến `BR-10`); ERD và đặc tả ở Mục 4 ánh xạ trực tiếp xuống 9 bảng ORM trong PostgreSQL 15. Các unique constraint, index, FK và kiểu dữ liệu chỉ được chốt ở ERD/schema vật lý.
 
 **Các quy tắc nghiệp vụ gắn với mô hình:**
 
@@ -103,29 +122,104 @@ classDiagram
 - **Bình luận hai cấp:** Mỗi bình luận thuộc một thành viên và một bài. Bình luận gốc có thể có nhiều trả lời. Mỗi trả lời có đúng một cha là bình luận gốc của cùng bài và kết thúc luồng ở cấp hai (BR-06).
 - **Đánh giá và lưu bài:** Với cùng cặp thành viên–bài viết có tối đa một phiếu đánh giá và một lượt lưu. Hai hành động độc lập. Chỉ phiếu đánh giá đóng góp vào điểm công khai, còn danh sách bài đã lưu thuộc riêng từng thành viên (BR-05, BR-09).
 
+Các quy tắc về quyền và vòng đời được lấy từ ADR-0001: Draft chỉ owner xem; bài xóa và bình luận xóa đều được xử lý theo logical delete; bài trong Series có thể giữ `position` khi tạm chuyển về Draft; vote dùng `value = 0` để hủy và bookmark dùng `saved: boolean` như trạng thái đích. Những chi tiết này sẽ được ánh xạ thành constraint/service ở ERD và thiết kế API, không biến mô hình quan niệm thành mô hình bảng.
+
 ## 3. Thiết kế kiến trúc
+
+*(Gói công việc D03 — Nguyễn Đức Quân)*
+
+Kiến trúc mục tiêu dùng ba tầng và Nginx làm cổng vào ở Demo/Release:
+
+```mermaid
+flowchart TB
+    B[Browser]
+    N[Nginx<br/>Reverse Proxy]
+    F[Next.js 16<br/>Frontend Web]
+    R[FastAPI v1<br/>Router + Schemas]
+    S[Services<br/>Business Rules + Ownership]
+    D[SQLAlchemy<br/>Models + Session]
+    P[(PostgreSQL 15)]
+    U[(Uploads Volume)]
+    B --> N
+    N -->|/| F
+    N -->|/api| R
+    R --> S --> D --> P
+    S --> U
+```
+
+### 3.1. Cây phân rã module
 
 ```text
 DevConnect
-├── Giao diện · Next.js 16
-│   ├── Tra cứu và đọc bài, hồ sơ, chuỗi bài
-│   ├── Bình luận, đánh giá, lưu bài
-│   └── Soạn bài, quản lý nội dung và kiểm duyệt
-├── API REST · FastAPI
-│   ├── Auth/User · danh tính, JWT và quyền
-│   ├── Article/Search/Upload · nội dung, tìm kiếm và ảnh
-│   ├── Tag/Series/Admin · phân loại, thứ tự và kiểm duyệt
-│   └── Comment/Vote/Bookmark · thảo luận và tương tác cá nhân
-└── Dữ liệu · PostgreSQL 15
-    ├── Người dùng, bài viết, nhãn và chuỗi
-    └── Bình luận, phiếu đánh giá và bài đã lưu
+├── Frontend · Next.js 16 / React / TypeScript
+│   ├── app/                 route, layout, loading, error, not-found
+│   ├── components/          UI component dùng lại
+│   ├── features/
+│   │   ├── auth/            register, login, profile, session
+│   │   ├── articles/        home, detail, editor, dashboard, search
+│   │   ├── series/          list, detail, reorder
+│   │   ├── interactions/    comments, votes, bookmarks
+│   │   └── admin/           moderation, tag management
+│   ├── lib/                 API client, auth client, renderer helper
+│   ├── types/               API/domain types
+│   └── public/              asset tĩnh
+├── Backend · FastAPI / Python 3.11
+│   ├── api/v1/endpoints/    HTTP router và dependency
+│   ├── schemas/             Pydantic request/query/response
+│   ├── services/            use case, BR, ownership, transaction
+│   ├── models/              SQLAlchemy ORM và constraints
+│   ├── core/                config, security, errors, logging
+│   ├── db/                  engine, session, Base
+│   └── main.py              app, middleware, router registration
+├── migrations/              Alembic revisions
+├── tests/                   unit/API/security tests
+└── PostgreSQL 15            persistent data and constraints
 ```
 
-Trong bản Demo/Release, Nginx chuyển yêu cầu web tới Next.js và yêu cầu `/api` tới FastAPI. Trình duyệt gọi REST bằng JSON. Router nhận đầu vào qua schema Pydantic, chuyển danh tính đã xác thực và dữ liệu sang service. Service kiểm tra quyền, áp dụng quy tắc và quản lý giao dịch. Model SQLAlchemy ánh xạ dữ liệu sang PostgreSQL. Ví dụ khi xóa bình luận, service so sánh tác giả bình luận với người gọi hoặc xác minh quyền kiểm duyệt trước khi ghi. Việc ẩn nút trên giao diện chỉ hỗ trợ trải nghiệm.
+### 3.2. Boundary và quy tắc phụ thuộc
 
-Backend có sẵn model, định dạng phản hồi và router health. Hàm health tại phiên bản đối chiếu trả trạng thái ứng dụng cố định. ADR yêu cầu bổ sung phép thử kết nối DB và trả 503 khi DB lỗi. Frontend đã có trang khung và Axios client đính kèm Bearer token. Sơ đồ lớp của các service Auth, Article, Interaction và Admin nằm ở mục 2 của [thiết kế hệ thống](SYSTEM_DESIGN.md).
+```text
+HTTP Request
+    ↓
+Endpoint/Router → Pydantic Schema/Dependency → Service → Model/DB → PostgreSQL
+       ↑                                                ↓
+HTTP Response ← Response Schema ← Domain result / AppError
+```
 
-Các hợp đồng thiết kế liên quan gồm `GET /articles?q=&tag=` cho danh sách công khai, `GET /me/articles` cho bài của tác giả, `PUT /series/{id}` cho sắp xếp chuỗi và `PATCH /admin/articles/{id}/moderation` cho kiểm duyệt. Cả bốn dùng tiền tố `/api/v1`. Chỉ chủ sở hữu được sửa bài và chuỗi. Admin chỉ kiểm duyệt bài đã xuất bản hoặc bị ẩn. Bảng endpoint đầy đủ là đầu vào để Trường bàn giao D10. [Danh mục API, mục 4](SYSTEM_DESIGN.md)
+- Router chỉ parse HTTP, gọi dependency/schema/service và map response; không viết SQLAlchemy query hoặc ownership logic.
+- Schema kiểm tra kiểu, độ dài và contract; không truy cập database.
+- Service thực thi BR-01…BR-10, public predicate, role/ownership và transaction.
+- Model khai báo entity, FK, unique/check/index; migration được quản lý bằng Alembic.
+- Frontend chỉ hiển thị và gửi request; ẩn nút không thay thế authorization backend.
+
+### 3.3. Luồng request và bảo mật
+
+1. Browser gọi Frontend hoặc `/api/*`; Nginx route request trong Demo/Release.
+2. Frontend gọi REST JSON và đính JWT cho protected endpoint.
+3. FastAPI validate path/query/body và xác định `current_user`.
+4. Service kiểm tra active user, role, ownership và điều kiện public.
+5. Service chạy transaction; lỗi thì rollback, thành công mới trả response.
+6. Backend ghi request ID, method, path, status và thời gian; không ghi token/password/nội dung nhạy cảm.
+
+Các kiểm soát chính gồm Argon2 password hash, JWT có thời hạn, functional unique index `LOWER(email)`, public predicate `PUBLISHED ∧ not hidden ∧ not deleted`, sanitize nội dung, upload PNG/JPEG/WebP ≤5 MB, unique vote/bookmark và audit moderation. Chi tiết quyết định nằm trong [ADR-0001](adr/0001-pa03-baseline-decisions.md).
+
+### 3.4. Triển khai và hiện trạng
+
+Development có thể chạy Frontend, Backend và PostgreSQL bằng Docker Compose với volume cho database/uploads. Demo/Release phải thêm Nginx, migration, healthcheck và secret thật; không dùng bind mount hot-reload hoặc secret mặc định.
+
+`develop@4a131b4` mới có model, response contract, security helper, health router và frontend scaffold. Kiến trúc trên là thiết kế mục tiêu, không phải tuyên bố các module nghiệp vụ đã triển khai. Health hiện cần được nâng cấp để kiểm tra PostgreSQL và trả `503` khi DB lỗi theo ADR-0001.
+
+### 3.5. Truy vết D03
+
+| Thành phần kiến trúc | Truy vết |
+|---|---|
+| Frontend/features và responsive boundary | US-01…US-11, NFR-08/09 |
+| Router → Schema → Service → Model | NFR-04/06/10, BR-01…BR-10 |
+| JWT, role, ownership, public predicate | BR-01/02/03/07/08, NFR-03/04 |
+| Sanitization và upload validation | US-05/06/07, NFR-05 |
+| Pagination và response envelope | US-01/02/03, NFR-02 |
+| Nginx, health, volume, backup | NFR-07/12 |
+| Request ID, moderation audit, CI/test gate | NFR-10/11 và Definition of Done |
 
 ## 4. Thiết kế dữ liệu
 
@@ -164,13 +258,13 @@ Kiểu dữ liệu dưới đây dùng tên PostgreSQL. PK là khóa chính, FK 
 | article_id | INTEGER | Không | FK → `articles.id` (`ON DELETE CASCADE`), có index | Bài đang thảo luận. |
 | user_id | INTEGER | Không | FK → `users.id` (`ON DELETE CASCADE`), có index | Thành viên gửi bình luận. |
 | parent_id | INTEGER | Có | FK → `comments.id` (`ON DELETE CASCADE`), có index, mặc định `NULL` | `NULL` cho bình luận gốc (cấp 1). Với trả lời (cấp 2), trỏ tới bình luận gốc cùng bài. |
-| content | TEXT | Không | Không rỗng sau `trim()`; giới hạn độ dài tối đa chờ chốt chung giữa schema và UI | Nội dung văn bản thuần của bình luận. |
-| is_deleted | BOOLEAN | Không | Mặc định `false` (`server_default="false"`) | Đánh dấu bình luận gốc đã xóa để giữ cấu trúc các trả lời. |
+| content | TEXT | Không | Không rỗng sau `trim()`; tối đa 2.000 ký tự theo ADR-0001 | Nội dung văn bản thuần của bình luận. |
+| is_deleted | BOOLEAN | Không | Mặc định `false` (`server_default="false"`) | Đánh dấu bình luận đã xóa; giữ cấu trúc các trả lời. |
 | created_at | TIMESTAMPTZ | Không | Mặc định `now()` | Thời điểm đăng. |
 | updated_at | TIMESTAMPTZ | Không | Mặc định `now()` khi tạo; SQLAlchemy tự cập nhật `now()` khi sửa | Thời điểm cập nhật gần nhất. |
 
 - **Ràng buộc nghiệp vụ (`BR-06`):** FK tự tham chiếu chỉ đảm bảo bình luận cha tồn tại. Tầng service bắt buộc kiểm tra đồng thời: cha thuộc cùng `article_id`, có `parent_id IS NULL` (chặn trả lời cấp 3) và `is_deleted = false`. Mọi yêu cầu vượt quá 2 cấp bị từ chối trước khi ghi (`400`).
-- **Xóa bình luận và đồng thời:** Khi xóa bình luận gốc đã có trả lời, hệ thống đặt `is_deleted = true`, ẩn nội dung cũ và trả nhãn `"Bình luận đã bị xóa"` để các trả lời vẫn đọc được. Cần tuần tự hóa bước kiểm tra và ghi trên bản ghi cha khi phát sinh đồng thời yêu cầu trả lời và yêu cầu xóa. [Mô hình Comment](../backend/app/models/comment.py) · [Quyết định D01](adr/0001-pa03-baseline-decisions.md)
+- **Xóa bình luận và đồng thời:** Mọi thao tác xóa đều đặt `is_deleted = true`, ẩn nội dung cũ và trả nhãn `"Bình luận đã bị xóa"`; nếu là bình luận gốc thì các reply vẫn giữ vị trí. Service phải tuần tự hóa bước khóa/kiểm tra parent và ghi dữ liệu để không phát sinh reply hợp lệ đồng thời với thao tác xóa. [Mô hình Comment](../backend/app/models/comment.py) · [Quyết định D01](adr/0001-pa03-baseline-decisions.md)
 
 **Phiếu đánh giá · `votes`** *(Áp dụng `BR-05`, `BR-09`, `NFR-06`)*
 
@@ -232,15 +326,15 @@ Trên màn hình bài đã lưu, trạng thái rỗng dẫn về khám phá bài
 
 ### 6.1. Quy ước hợp đồng
 
-Các đường dẫn dưới đây nối sau `/api/v1`. Router ở phiên bản đối chiếu chỉ đăng ký health. Tên trường phản hồi chi tiết, cách phân trang luồng bình luận và cách truyền trạng thái mong muốn là đề xuất bàn giao cho frontend và backend. Danh tính người thao tác lấy từ Bearer JWT. Mọi truy vấn bài công khai cùng áp dụng `status='PUBLISHED' AND is_hidden=false AND deleted_at IS NULL` (`BR-07`). Quyền tác giả xem bản nháp qua trang quản lý là luồng riêng.
+Các đường dẫn dưới đây nối sau `/api/v1`. Router ở phiên bản đối chiếu chỉ đăng ký health; bảng này là contract thiết kế để frontend và backend bàn giao, không phải bằng chứng endpoint đã triển khai. Tên trường phản hồi chi tiết, cách phân trang luồng bình luận và cách truyền trạng thái đã thống nhất theo ADR-0001. Danh tính người thao tác lấy từ Bearer JWT. Mọi truy vấn bài công khai cùng áp dụng `status='PUBLISHED' AND is_hidden=false AND deleted_at IS NULL` (`BR-07`). Quyền tác giả xem bản nháp qua trang quản lý là luồng riêng.
 
 | Phương thức và đường dẫn | Quyền và dữ liệu gửi | Kết quả thành công | Lỗi đặc thù |
 |---|---|---|---|
 | `GET /articles/{id}/comments` | Công khai. Query `page`, `page_size`. Đề xuất thêm `parent_id` khi tải các reply của một gốc. | `200`. Một trang bình luận gốc hoặc một trang reply của gốc đã chọn. Sắp xếp theo `created_at` rồi `id` tăng dần. | `404` bài không công khai hoặc cha ngoài bài. `422` tham số sai. |
 | `POST /articles/{id}/comments` | Thành viên. JSON gồm `content` và `parent_id` tùy chọn. | `201`. Bình luận vừa tạo với `id`, `parent_id`, `content`, `author`, `created_at`. | `422` rỗng/quá dài. `404` bài hoặc cha không tìm được trong bài. `400` trả lời cấp hai hoặc cha đã bị xóa. |
-| `DELETE /comments/{id}` | Tác giả bình luận hoặc Admin kiểm duyệt nội dung vi phạm. Không có body. | `200`. Trả `id` và trạng thái đã xóa. Giữ vị trí gốc có reply. Đề xuất xóa vật lý khi là lá. | `403` sai chủ sở hữu/quyền. `404` bình luận không tồn tại hoặc ngoài phạm vi nhìn thấy của người gọi. |
+| `DELETE /comments/{id}` | Tác giả bình luận hoặc Admin kiểm duyệt nội dung vi phạm. Không có body. | `200`. Logical delete, trả `id` và `is_deleted=true`; giữ vị trí gốc và các reply nếu có. | `403` sai chủ sở hữu/quyền. `404` bình luận không tồn tại hoặc ngoài phạm vi nhìn thấy của người gọi. |
 | `POST /articles/{id}/vote` | Thành viên. JSON `value` nhận `-1`, `0`, `+1`. | `200`. `user_vote` là lựa chọn sau thao tác (`0` nếu đã hủy), `vote_score` là điểm bài. | `422` giá trị ngoài miền. `404` bài không thể tương tác. |
-| `POST /articles/{id}/bookmark` | Thành viên. Đề xuất JSON `saved` kiểu boolean (`true` để lưu, `false` để bỏ). | `200`. `article_id` và `saved` sau thao tác. Gửi lại cùng trạng thái cho cùng kết quả. | `422` thiếu/sai kiểu `saved`. `404` khi lưu bài không công khai. |
+| `POST /articles/{id}/bookmark` | Thành viên. JSON `saved` kiểu boolean (`true` để lưu, `false` để bỏ), theo trạng thái đích idempotent. | `200`. `article_id` và `saved` sau thao tác. Gửi lại cùng trạng thái cho cùng kết quả. | `422` thiếu/sai kiểu `saved`. `404` khi lưu bài không công khai. |
 | `GET /me/bookmarks` | Thành viên. Query `page`, `page_size`. | `200`. Chỉ danh sách của người gọi, mới lưu trước, dùng `id` để phân thứ tự khi trùng thời gian. | `401` JWT hết hạn. `422` tham số sai. |
 
 Mọi thao tác yêu cầu đăng nhập trả `401` khi thiếu hoặc hết hạn token. Với bình luận do người khác viết trên bài công khai, tác giả **bài viết** cũng nhận `403` khi xóa nếu họ thiếu quyền kiểm duyệt. Admin không được dùng đường dẫn bình luận để truy ra Draft của người khác (ADR-0001 #1).
@@ -373,20 +467,14 @@ sequenceDiagram
         S-->>API: Từ chối quyền (kể cả tác giả bài viết)
         API-->>UI: 403 FORBIDDEN
     else Đủ quyền xóa
-        S->>DB: Khóa/kiểm tra bình luận có reply hay không
-        alt Là bình luận gốc có reply
-            S->>DB: UPDATE comments SET is_deleted=true rồi commit
-            S-->>API: {id, is_deleted: true}
-            API-->>UI: 200 OK, hiển thị "Bình luận đã bị xóa" và giữ replies
-        else Không có reply (bình luận lá)
-            S->>DB: Xóa bản ghi theo chính sách thống nhất rồi commit
-            S-->>API: {id, is_deleted: true}
-            API-->>UI: 200 OK, gỡ bình luận khỏi danh sách
-        end
+        S->>DB: Khóa/kiểm tra bình luận và parent
+        S->>DB: UPDATE comments SET is_deleted=true, ẩn content rồi commit
+        S-->>API: {id, is_deleted: true}
+        API-->>UI: 200 OK, hiển thị "Bình luận đã bị xóa" và giữ cấu trúc replies
     end
 ```
 
-Trước khi ghi, backend `trim()` và từ chối nội dung rỗng hoặc quá dài (`422`). Giới hạn ký tự cụ thể còn cần thống nhất để bộ đếm UI và schema dùng cùng giá trị. Nội dung bình luận được hiển thị dưới dạng văn bản thuần an toàn (`NFR-05`). Khi xóa gốc có trả lời, phản hồi đọc lại phải che cả nội dung cũ và thông tin tác giả của bình luận gốc đã xóa.
+Trước khi ghi, backend `trim()` và từ chối nội dung rỗng hoặc dài hơn 2.000 ký tự (`422`). UI và schema phải dùng cùng giới hạn này. Nội dung bình luận được hiển thị dưới dạng văn bản thuần an toàn (`NFR-05`). Khi xóa gốc có trả lời, phản hồi đọc lại phải che cả nội dung cũ và thông tin tác giả của bình luận gốc đã xóa.
 
 ### 6.3. Đánh giá bài viết
 
@@ -415,7 +503,7 @@ sequenceDiagram
     end
 ```
 
-**Quy ước đề xuất để duyệt.** UC-04 mô tả bấm lại nút đang chọn để hủy. Sơ đồ cũ trong System Design cho phép server tự đảo trạng thái khi nhận lại cùng giá trị, còn ADR-0001 ghi nhận quyết định này đang mở. Đề xuất để UI gửi `value=0` khi người dùng bấm lại, còn server hiểu mỗi request là trạng thái đích (idempotent). Nhờ đó, gửi lại một request `+1` do mất phản hồi vẫn giữ một phiếu `+1`. Hủy khi chưa có phiếu trả `200` với `user_vote=0`. Service dùng upsert theo khóa duy nhất `uq_votes_user_article`, tính điểm trong giao dịch và chỉ trả thành công sau commit.
+Theo ADR-0001, UI gửi `value=0` để hủy vote, còn server hiểu mỗi request là trạng thái đích (idempotent). Gửi lại một request `+1` do mất phản hồi vẫn giữ một phiếu `+1`; hủy khi chưa có phiếu trả `200` với `user_vote=0`. Service dùng upsert theo khóa duy nhất `uq_votes_user_article`, tính điểm trong giao dịch và chỉ trả thành công sau commit.
 
 ### 6.4. Lưu và bỏ lưu bài
 
@@ -451,9 +539,9 @@ sequenceDiagram
     API-->>UI: 200 OK, danh sách và meta
 ```
 
-UC-03 yêu cầu thao tác lưu lặp lại an toàn. Body `saved` là đề xuất cụ thể hóa route `POST` hiện có trong thiết kế. Khi lưu (`saved=true`), chèn có xử lý xung đột dựa trên khóa duy nhất `uq_bookmarks_user_article`. Khi bỏ lưu (`saved=false`), xóa theo cặp chủ sở hữu–bài viết và trả `200` ngay cả khi quan hệ đã mất. Cách này cho phép dọn bài đã bị ẩn/xóa khỏi danh sách mà không tiết lộ tiêu đề, slug, tác giả hoặc nội dung.
+UC-03 yêu cầu thao tác lưu lặp lại an toàn. Body `saved` là trạng thái đích của route `POST` theo ADR-0001. Khi lưu (`saved=true`), chèn có xử lý xung đột dựa trên khóa duy nhất `uq_bookmarks_user_article`. Khi bỏ lưu (`saved=false`), xóa theo cặp chủ sở hữu–bài viết và trả `200` ngay cả khi quan hệ đã mất. Cách này cho phép dọn bài đã bị ẩn/xóa khỏi danh sách mà không tiết lộ tiêu đề, slug, tác giả hoặc nội dung.
 
-### 6.5. Truy vết và các điểm cần chốt
+### 6.5. Truy vết và điểm cần hoàn thiện
 
 | Chức năng | Yêu cầu và quy tắc | Dấu hiệu thiết kế đáp ứng |
 |---|---|---|
@@ -461,9 +549,9 @@ UC-03 yêu cầu thao tác lưu lặp lại an toàn. Body `saved` là đề xu�
 | Vote | US-04 / UC-04 / F-VOTE-01 · BR-05, 09 · NFR-04, 06, 11 | Một phiếu cho một cặp (`uq_votes_user_article`), đổi/hủy trong giao dịch, điểm tính động từ `SUM(value)`. Log method, path, status, thời gian và request ID, loại token khỏi log. |
 | Bình luận | US-05 / UC-05 / F-CMT-01 · BR-06 · NFR-04, 05, 06, 09 | Kiểm tra cha 2 cấp và quyền xóa ở service, hiển thị văn bản an toàn, báo lỗi cạnh ô nhập và giữ nội dung người dùng. |
 
-**Các điểm cần chốt trước khi đóng gói bản nộp PA03 (D12 → D11/D13/D14):**
+**Các điểm cần hoàn thiện trước khi đóng gói bản nộp PA03 (D12 → D11/D13/D14):**
 
-1. Quân và Trường xác nhận 3 quy ước đang đề xuất: (a) gửi trạng thái đích cho vote (`value=0`) và bookmark (`saved: bool`), (b) giới hạn độ dài tối đa của `comments.content`, và (c) chính sách xóa vật lý cho bình luận lá.
+1. Quân và Trường peer-review ADR-0001, xác nhận vote/bookmark idempotent, comment tối đa 2.000 ký tự và logical delete thống nhất.
 2. Ghép đầy đủ bàn giao của các thành viên vào Mục 3 (`D03`), Mục 4.1 & 4.3 (`D04`, `D05`, `D07`), Mục 5 (`D08`) và danh mục API (`D10`), đồng thời chốt `% đóng góp` thực tế tại Mục 1.
 3. Khi chuyển sang bản nộp độc lập `1 MD + 1 HTML`, gỡ bảng theo dõi bàn giao nội bộ đầu tài liệu và thay các liên kết tương đối trỏ ra ngoài file thành tên tài liệu tham chiếu để không phát sinh link hỏng khi mở trên máy khác.
 
