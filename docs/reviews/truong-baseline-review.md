@@ -1,6 +1,6 @@
 # Rà soát baseline — Trần Nhật Trường (24120486)
 
-Ngày: 03/12/2026. Nguồn đối chiếu: develop `6a61a9f07136a6ebdfa72e4acbe6e2a830b72c24`, kiểm tra lại HEAD trên GitHub ngày 03/12. Bản local là ZIP, chưa có lịch sử Git. Đây là biên bản rà soát tài liệu/code, không phải approval trên PR hoặc xác nhận của bốn thành viên.
+Ngày: 03/12/2026. Nguồn đối chiếu ban đầu: develop `6a61a9f07136a6ebdfa72e4acbe6e2a830b72c24` từ bản ZIP. Khi bàn giao, đã dùng checkout Git và fetch lại origin/develop `4a131b4c98498c3919fe0f8586b3b4c5b3217e05`. Đây là biên bản rà soát tài liệu/code, không phải approval trên PR hoặc xác nhận của bốn thành viên.
 
 ## D01 — Kết quả review
 
@@ -26,14 +26,14 @@ Kết luận D01: đã rà soát và lưu phát hiện. Đề nghị xử lý R0
 - Có boundary Next.js → FastAPI → PostgreSQL và Nginx bắt buộc cho demo/release; local debug có thể dùng port trực tiếp.
 - Có phân lớp Router → Service → Model/DB, schema riêng; không truy vấn DB từ frontend.
 - Có danh mục module và owner; chưa thấy cây phân rã chức năng chi tiết gắn từng UC/service/API theo yêu cầu D03.
-- D02 có bản nháp trong PR #1 (head 675e88e), chưa có bằng chứng được duyệt; chưa nhận PR D03 được bàn giao. Vì vậy review này là nhận xét trên ARCHITECTURE hiện tại, chưa nghiệm thu task D03.
+- [PR #1](https://github.com/Ducquanbm2/DevConnect/pull/1) (head `675e88e`) đã được merge vào develop tại `4a131b4` ngày 03/12/2026. D02/D06/D09 hiện nằm trong `docs/DevConnect-DesignReport.md`; bảng bàn giao của báo cáo vẫn ghi các phần cần duyệt và các đầu vào D03–D05/D07/D08/D10 còn chờ. Việc merge không thay thế xác nhận nghiệm thu từng task; chưa nhận PR D03 được bàn giao.
 - Đề nghị Quân bổ sung cây phân rã và liên kết diagram/AC; R07 ảnh, mechanism seed/Admin vẫn phải chốt.
 
 ## Các review còn lại
 
 | Task | Input cần nhận | Trạng thái thực tế lượt này |
 |---|---|---|
-| D06 | Từ điển Comment/Vote/Bookmark sau D04 | Đã nhận bản nháp D06 trong PR #1 §4.2; field/default/FK cơ bản khớp ORM. Cần đồng bộ D04, giới hạn comment và policy xóa lá trước nghiệm thu; chưa approve |
+| D06 | Từ điển Comment/Vote/Bookmark sau D04 | Đã nhận D06 trong báo cáo §4.2 qua PR #1 đã merge; field/default/FK cơ bản khớp ORM. Cần đồng bộ D04, giới hạn comment và policy xóa lá trước nghiệm thu; chưa approve |
 | D07 | Từ điển User/Auth, email/index/JWT/ownership | Chưa nhận đầu ra được duyệt; chưa approve |
 | D14 | D12/D13, MD+HTML và xác nhận version thiết kế | Chưa có gói bàn giao; chưa approve |
 | T02 | Test plan được duyệt + ma trận 40 case | Chưa có danh mục chính thức; ID TR-CT trong T11 là tạm |
@@ -46,3 +46,4 @@ Kết luận D01: đã rà soát và lưu phát hiện. Đề nghị xử lý R0
 ## Thay đổi
 
 - 03/12/2026: ghi nhận review D01/D03 và các đầu vào thiếu; không thay đổi trạng thái workbook, không thay owner phê duyệt.
+- 03/12/2026: cập nhật checkout Git, develop mới nhất và trạng thái PR #1 đã merge trước khi gửi PR bàn giao; code/ORM không đổi so với baseline rà soát.
