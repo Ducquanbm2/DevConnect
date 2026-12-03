@@ -1,0 +1,48 @@
+# Rà soát baseline — Trần Nhật Trường (24120486)
+
+Ngày: 03/12/2026. Nguồn đối chiếu: develop `6a61a9f07136a6ebdfa72e4acbe6e2a830b72c24`, kiểm tra lại HEAD trên GitHub ngày 03/12. Bản local là ZIP, chưa có lịch sử Git. Đây là biên bản rà soát tài liệu/code, không phải approval trên PR hoặc xác nhận của bốn thành viên.
+
+## D01 — Kết quả review
+
+Đã đọc SRS §§3.2–4.3, ARCHITECTURE, SYSTEM_DESIGN, ADR-0001, Team Rules và scaffold backend.
+
+| Mã | Phát hiện | Kết luận / xử lý cần thiết | Owner |
+|---|---|---|---|
+| R01 | SRS có đủ 11 US, 10 BR, 12 NFR; có UC và ma trận truy vết | Đủ inventory yêu cầu; chưa thay thế việc duyệt AC/module và test plan | Cả nhóm |
+| R02 | ADR bảo vệ Draft, kể cả metadata trước Admin; SRS/kiến trúc đã đồng bộ phần cốt lõi | Giữ quyết định; thêm test public feed/detail/search/Series/count | Trường |
+| R03 | Email LOWER(email) mới ở tài liệu; ORM chỉ unique trực tiếp | Cần normalize service và migration functional unique index; chưa đạt yêu cầu DB | Quân/T03 |
+| R04 | Article soft delete, Tag cascade link, Series giữ membership khi về Draft | Quyết định rõ; bổ sung từ điển và API để không triển khai hard delete nhầm | Trường/D04/D05/D10 |
+| R05 | ADR ghi vote cùng lựa chọn còn mở, nhưng UC-04 A1 và sequence 3.4 đã chọn hủy vote | Đề nghị Quân/Nguyên thống nhất trạng thái quyết định và AC, không tự đổi semantics tương tác | Quân/Nguyên |
+| R06 | ADR cho Admin xóa comment; UC-05 A3 chỉ nêu tác giả được xóa | Cần đồng bộ UC-05 A3 với ngoại lệ Admin đã chốt; không trao quyền sửa comment | Quân/Nguyên |
+| R07 | Chưa chốt ảnh /uploads có public không, ảnh Draft có riêng tư không | Cần duyệt policy trước T04; random URL không đồng nghĩa private | Quân/Trường/Việt |
+| R08 | Seed/reset DB và cấp Admin ban đầu còn mở | T03/T10 chốt seed A/B/Admin ở DB test riêng, không role từ request | Quân |
+| R09 | Health hiện không truy vấn DB dù thiết kế yêu cầu 503 khi DB lỗi | Ghi thiếu implementation cho T03/T09; không tuyên bố health đạt NFR-07 | Quân |
+| R10 | Workbook yêu cầu đủ đầu vào được duyệt, nhưng các cổng còn chưa đạt | Không xác nhận D01/D14 hay task triển khai Done chỉ từ tài liệu hiện có | Cả nhóm |
+
+Kết luận D01: đã rà soát và lưu phát hiện. Đề nghị xử lý R05/R06/R07/R08 và xác nhận AC/version trước khi đóng cổng yêu cầu. Không sửa ADR thành “peer approved” trong lượt này.
+
+## D03 — Kết quả rà soát kiến trúc
+
+- Có boundary Next.js → FastAPI → PostgreSQL và Nginx bắt buộc cho demo/release; local debug có thể dùng port trực tiếp.
+- Có phân lớp Router → Service → Model/DB, schema riêng; không truy vấn DB từ frontend.
+- Có danh mục module và owner; chưa thấy cây phân rã chức năng chi tiết gắn từng UC/service/API theo yêu cầu D03.
+- D02 có bản nháp trong PR #1 (head 675e88e), chưa có bằng chứng được duyệt; chưa nhận PR D03 được bàn giao. Vì vậy review này là nhận xét trên ARCHITECTURE hiện tại, chưa nghiệm thu task D03.
+- Đề nghị Quân bổ sung cây phân rã và liên kết diagram/AC; R07 ảnh, mechanism seed/Admin vẫn phải chốt.
+
+## Các review còn lại
+
+| Task | Input cần nhận | Trạng thái thực tế lượt này |
+|---|---|---|
+| D06 | Từ điển Comment/Vote/Bookmark sau D04 | Đã nhận bản nháp D06 trong PR #1 §4.2; field/default/FK cơ bản khớp ORM. Cần đồng bộ D04, giới hạn comment và policy xóa lá trước nghiệm thu; chưa approve |
+| D07 | Từ điển User/Auth, email/index/JWT/ownership | Chưa nhận đầu ra được duyệt; chưa approve |
+| D14 | D12/D13, MD+HTML và xác nhận version thiết kế | Chưa có gói bàn giao; chưa approve |
+| T02 | Test plan được duyệt + ma trận 40 case | Chưa có danh mục chính thức; ID TR-CT trong T11 là tạm |
+| T03 | Auth/migration/seed/test/CI/Compose | Chưa có endpoint Auth hoặc migration trong snapshot |
+| T05 | Tương tác + test + PR | Chưa có implementation trong snapshot |
+| T09 | Build tích hợp, CI, Compose, smoke/backup/log | Chưa có build nghiệp vụ đủ điều kiện |
+| T13 | 12 case tương tác, 3 case sâu | Chưa nhận bộ case |
+| T20 | PA04 MD/HTML, actual/retest/evidence | Chưa có gói nghiệm thu |
+
+## Thay đổi
+
+- 03/12/2026: ghi nhận review D01/D03 và các đầu vào thiếu; không thay đổi trạng thái workbook, không thay owner phê duyệt.
