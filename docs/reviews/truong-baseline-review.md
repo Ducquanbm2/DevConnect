@@ -1,5 +1,7 @@
 # Rà soát baseline — Trần Nhật Trường (24120486)
 
+> Bản ngày 03/12 dưới đây được giữ làm lịch sử. Kết luận hiện tại và trạng thái các phát hiện đã được cập nhật trong [review ngày 04/12/2026](truong-review-20261204.md), đối chiếu develop `553eff1`. Không dùng các ghi chú ADR/vote/seed còn mở bên dưới như kết luận hiện hành.
+
 Ngày: 03/12/2026. Nguồn đối chiếu ban đầu: develop `6a61a9f07136a6ebdfa72e4acbe6e2a830b72c24` từ bản ZIP. Khi bàn giao, đã dùng checkout Git và fetch lại origin/develop `4a131b4c98498c3919fe0f8586b3b4c5b3217e05`. Đây là biên bản rà soát tài liệu/code, không phải approval trên PR hoặc xác nhận của bốn thành viên.
 
 ## D01 — Kết quả review
