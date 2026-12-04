@@ -1,7 +1,7 @@
 # D10 — API Article, Search, Upload, Series, Tag và Admin
 
 Owner: Trần Nhật Trường (24120486). Reviewer: Nguyễn Đức Quân; phối hợp Việt/Nguyên.
-Ngày: 03/12/2026. Baseline nguồn: develop `6a61a9f`.
+Ngày cập nhật: 04/12/2026. Baseline đối chiếu: develop `553eff1`, ADR-0001 và D03 bản `c7e934b`, D04/D05 đã merge qua PR #2/#3.
 Trạng thái: **Draft / chưa duyệt**, chưa có endpoint nào dưới đây được triển khai trong snapshot. Đây là đề xuất cụ thể để đóng các khoảng trống contract, không xác nhận D03/D05/D14 đã được duyệt. Đọc SYSTEM_DESIGN §4 để biết inventory gốc; tài liệu này đặc tả 18 operation thuộc Trường, không thay Auth hoặc tương tác của người khác.
 
 ## 1. Quy ước chung
@@ -17,6 +17,7 @@ Trạng thái: **Draft / chưa duyệt**, chưa có endpoint nào dưới đây 
 - Bài public khi `status='PUBLISHED' AND is_hidden=false AND deleted_at IS NULL`. Item/count/Series navigation đều cùng predicate; không lộ metadata hoặc count của Draft.
 - Error order: route bảo vệ xác thực trước; role Admin trước lookup target; lookup + kiểm quyền trước ghi dữ liệu; schema validation có thể do framework xử lý sớm nhưng không được làm lộ nội dung private. Detail public không thấy tài nguyên luôn dùng lỗi chung 404.
 - Chưa có endpoint restore, đổi owner hoặc hard delete Article. URL/slug không được dùng để đọc file path.
+- Các POST tạo tài nguyên không có idempotency key ở phiên bản này: nếu mất phản hồi, client kiểm tra lại danh sách quản lý trước khi tạo lại; retry mù có thể tạo bản ghi/file thứ hai. PUT là thay thế đầy đủ, không cam kết giữ nguyên updated_at khi gửi lại. DELETE Article/Series trả 404 khi đã xóa; moderation revision và xác nhận xóa Tag có quy tắc retry riêng bên dưới.
 
 ## 2. Schema request
 
@@ -29,7 +30,7 @@ Các giới hạn nhỏ hơn DB là **đề xuất cần duyệt**. Chuỗi dùn
 | title | string | Có | trim; 0..255; Published phải ≥1 |
 | content_markdown | string | Có | 0..100.000 ký tự; Published sau trim phải ≥1; giữ nguyên nội dung khi lưu |
 | summary | string hoặc null | Không / null | ≤500 |
-| cover_image_url | string hoặc null | Không / null | ≤500; chỉ /uploads/... theo policy duyệt hoặc HTTP(S); cấm javascript/data/file URL |
+| cover_image_url | string hoặc null | Không / null | ≤500; HTTP(S) hoặc URL local do server cấp theo policy §7; cấm javascript/data/file URL. URL local phải kiểm ownership/quyền sử dụng, không chỉ kiểm prefix |
 | status | enum DRAFT,PUBLISHED | POST không / DRAFT; PUT có | Không nhận HIDDEN |
 | tag_ids | array[positive int] | Không / [] | 0..5 ID, không trùng; tất cả tồn tại |
 
@@ -90,8 +91,8 @@ Mọi endpoint áp dụng 422 validation và 500 INTERNAL_ERROR chung, không l�
 ### A02 — GET /articles/{slug}
 
 - Public với optional token. slug 1..280 ký tự, không có dấu /.
-- 200 ArticleDetail nếu public; nếu không public nhưng chưa xóa và current_user là owner thì 200 detail quản lý (Draft/hidden). Bài soft-deleted luôn 404 ở route này.
-- Guest/B/Admin đọc Draft A hoặc bài hidden không thuộc mình: 404 ARTICLE_NOT_FOUND, cùng message và details=null; không tiết lộ title/author/slug.
+- 200 ArticleDetail nếu public; owner đọc được bài Draft/hidden chưa xóa của mình. Admin đọc được bài status=PUBLISHED, kể cả hidden, để mở nội dung từ vùng kiểm duyệt; dùng cùng route với Bearer JWT, không thêm operation ngoài inventory. Bài soft-deleted luôn 404.
+- Guest/User B đọc Draft A hoặc bài hidden không thuộc mình: 404 ARTICLE_NOT_FOUND. Admin đọc Draft A cũng luôn 404. Cùng message và details=null; không tiết lộ title/author/slug. Quyền Admin không thay ownership của A04/A05.
 - Đề xuất không tăng view_count ở lần đọc trong bản đầu tiên vì UC-01 cho phép tùy chọn thống kê; vẫn trả giá trị lưu sẵn.
 
 ### A03 — POST /articles
@@ -121,9 +122,9 @@ Mọi endpoint áp dụng 422 validation và 500 INTERNAL_ERROR chung, không l�
 
 - User; multipart đúng một field file; response 201 UploadResult.
 - Đề xuất M=5*1024*1024=5.242.880 byte; từ chối file rỗng 422 IMAGE_INVALID; M+1 trả 413 FILE_TOO_LARGE; MIME/format ngoài PNG/JPEG/WebP trả 415 IMAGE_TYPE_UNSUPPORTED; nội dung không decode được 422 IMAGE_INVALID. MIME khai báo phải khớp format nội dung, image/jpg không tự coi là image/jpeg.
-- Decode/verify thật, không tin extension; tên server ngẫu nhiên, extension từ format; không dùng đường dẫn client; cleanup khi mọi lỗi. Đề xuất chống ảnh giải nén quá lớn bằng cap 25 triệu pixel, 422 IMAGE_DIMENSIONS_EXCEEDED; cap là quyết định kỹ thuật cần duyệt.
+- Kiểm extension gốc khớp một trong png/jpg/jpeg/webp, MIME và format decode thực; tên lưu có extension từ format đã xác minh, không dùng đường dẫn/tên client. Decode/verify thật, không chỉ kiểm magic bytes; stream phải dừng khi vượt M. Xóa file tạm khi request lỗi; nếu upload đã thành công nhưng chưa gắn bài, retention/cleanup theo §7, không gọi đó là lỗi request. Đề xuất cap 25 triệu pixel, 422 IMAGE_DIMENSIONS_EXCEEDED; cap cần duyệt.
 - 500 UPLOAD_STORAGE_ERROR với message chung khi không ghi được; không echo filesystem path.
-- **Policy đang cần duyệt**: local /uploads URL là public, kể cả ảnh chèn trong Draft; phải thông báo rõ điều này ở editor, hoặc chọn authenticated image serving trước triển khai nếu yêu cầu ảnh Draft private. Chưa chốt thì U01 chưa đủ đầu vào T04.
+- **Blocked bởi quyết định ảnh (§7):** không coi /uploads là static public mặc định. ADR D01-13 yêu cầu kiểm quyền khi gắn ảnh; vẫn phải chốt quyền đọc ảnh Draft, metadata ownership, ảnh dùng chung và cleanup. U01 chưa đủ đầu vào T04 cho tới khi Quân/Việt review cơ chế cụ thể; URL ngẫu nhiên không thay authorization.
 
 ### S01 — GET /series
 
@@ -159,12 +160,14 @@ Mọi endpoint áp dụng 422 validation và 500 INTERNAL_ERROR chung, không l�
 
 - Admin. Query page/page_size, visibility enum visible/hidden optional. 200 ArticleSummary phân trang, sort updated_at DESC,id DESC.
 - Luôn lọc status=PUBLISHED, deleted_at IS NULL; hidden tùy filter. Không Draft, kể cả count/filter metadata. 422 filter sai, 401/403 như §1.
+- Khi mở bài để kiểm duyệt, UI dùng A02 với token Admin; quyền đọc hidden Published được kiểm ở service, không biến hidden thành public.
 
 ### M02 — PATCH /admin/articles/{id}/moderation
 
 - Admin; ModerationWrite. 200 ModerationResult. Action hide/unhide đổi is_hidden; delete đặt deleted_at, không hard delete.
 - 404 ARTICLE_NOT_FOUND nếu thiếu/Draft/đã xóa; 409 ARTICLE_STATE_CHANGED nếu updated_at không còn khớp, kể cả request lặp; 422 CONFIRMATION_REQUIRED cho delete thiếu true; 422 VALIDATION_ERROR action/reason sai.
 - Ghi actor/object/action/result/request_id, không log token/Markdown. Owner update không gỡ hidden. Không thêm endpoint sửa nội dung thay tác giả.
+- Kiểm expected_updated_at và mutation phải nguyên tử trong cùng transaction (row lock hoặc conditional update), không check trước transaction rồi ghi sau. Khi 409, UI tải lại và xin xác nhận thao tác trên revision mới; không tự retry với timestamp mới.
 
 ### M03 — POST /admin/tags
 
@@ -179,10 +182,11 @@ Mọi endpoint áp dụng 422 validation và 500 INTERNAL_ERROR chung, không l�
 ### M05 — DELETE /admin/tags/{id}
 
 - Admin; query confirm bool default false, expected_usage int≥0 required khi confirm=true.
-- Không confirm: không xóa; 409 TAG_DELETE_CONFIRMATION_REQUIRED, details={tag_id:int,usage_count:int}; frontend hiển thị số bài và hỏi xác nhận, kể cả usage=0 (đề xuất nhất quán).
-- Confirm=true: trong transaction khóa/kiểm số liên kết; nếu khác expected_usage, 409 TAG_USAGE_CHANGED với usage_count mới. Nếu khớp: 200 data={id:int,removed_links:int}, xóa Tag và link, giữ Article.
+- Đề xuất bảo vệ Draft theo §7: usage_count chỉ đếm liên kết tới bài status=PUBLISHED, deleted_at IS NULL (gồm hidden thuộc phạm vi Admin); không đếm Draft hoặc bài đã xóa. UI ghi rõ “số bài trong phạm vi kiểm duyệt”, không gọi đây là tổng mọi liên kết.
+- Không confirm: không xóa; 409 TAG_DELETE_CONFIRMATION_REQUIRED, details={tag_id:int,usage_count:int}; frontend hỏi xác nhận kể cả usage=0.
+- Confirm=true: trong transaction khóa/kiểm usage_count cùng scope; khác expected_usage trả 409 TAG_USAGE_CHANGED với số mới trong scope đó. Nếu khớp: 200 data={id:int}, xóa Tag và toàn bộ link bằng cascade, giữ Article. Không trả tổng removed_links hoặc số liên kết private bị xóa. Policy số liệu này phải được Quân duyệt trước triển khai M05.
 - Khóa phải phối hợp đường gắn tag ở T04 để không có link mới xen giữa check/delete; quyết định triển khai PostgreSQL cần review Quân. 404 TAG_NOT_FOUND; 422 query sai; 401/403 chung.
-- usage_count chỉ trong Admin response; không lộ title hay tác giả Draft.
+- usage_count chỉ trong Admin response, không lộ title/tác giả/ID/số lượng Draft. Khi 409 UI tải lại cảnh báo trước xác nhận; sau xóa lặp trả 404 TAG_NOT_FOUND.
 
 ## 5. Ví dụ HTTP
 
@@ -243,24 +247,49 @@ DELETE /api/v1/admin/tags/2?confirm=true&expected_usage=3 HTTP/1.1
 Authorization: Bearer <ADMIN_TOKEN>
 ```
 
-200 nếu usage vẫn 3, xóa 3 liên kết và tag, bài còn. Upload multipart field file có ảnh PNG thật trả 201; header Content-Type=text/plain chứa văn bản đổi đuôi .png trả 415 theo U01.
+200 nếu usage trong phạm vi Admin vẫn là 3; data chỉ có id. Tag và mọi liên kết của nó bị xóa, Article còn nguyên; không công bố số liên kết Draft. Upload multipart field file có ảnh PNG thật trả 201; header Content-Type=text/plain chứa văn bản đổi đuôi .png trả 415 theo U01.
 
 ## 6. Acceptance Criteria và quyết định cần duyệt
 
 | AC | Kỳ vọng có thể kiểm chứng | US / BR / NFR |
 |---|---|---|
-| AC-C01 | public list/detail/count/search không chứa Draft/hidden/deleted; A đọc Draft được, B/Admin không | US-01/02/07, BR-03/07, NFR-04 |
+| AC-C01 | Guest/User B không thấy Draft/hidden/deleted qua list/detail/count/search; A đọc Draft của mình được; Admin chỉ đọc Published/hidden còn sống, không Draft người khác | US-01/02/07/09, BR-03/07, NFR-04 |
 | AC-C02 | q+tag AND, literal wildcard, total/trang cuối/rỗng đúng | US-02, NFR-01/02 |
 | AC-C03 | owner CRUD/lifecycle; không mass-assign; Published nội dung rỗng bị chặn, Draft tối thiểu lưu được | US-06/07, BR-02/03 |
 | AC-C04 | tối đa 5 tag, tag sai/trùng/6 tag không ghi dở transaction | US-07, BR-04, NFR-06 |
 | AC-C05 | ảnh thật ≤M nhận, MIME giả/hỏng/M+1 chặn, tên safe và cleanup | US-06, NFR-05 |
 | AC-C06 | Series cùng author, reorder atomic, giữ membership Draft, public navigation không lộ Draft | US-08, BR-08, NFR-06 |
 | AC-C07 | admin-only moderation, không đọc Draft, hide/delete mất khỏi mọi đường public, có log | US-09, BR-07, NFR-04/11 |
-| AC-C08 | Tag trim/lower unique kể cả race, xác nhận xóa đúng usage, Article còn | US-10, BR-10, NFR-06 |
+| AC-C08 | Tag trim/lower unique kể cả race, xác nhận usage đúng scope, Article còn, không lộ số liên kết Draft | US-10, BR-03/10, NFR-04/06 |
 | AC-C09 | Markdown render HTML sanitize ở read/preview, code block và GFM vẫn dùng được | US-01/06, NFR-05 |
 
-Những lựa chọn trong tài liệu (size byte, limits Text, slug, published_at, PUT, scope mine, Series owner response, query confirm/revision/usage, upload public, sanitizer) đều cần Quân/Việt/Nguyên review theo phạm vi. Đề xuất render HTML ở server và sanitize sau render; preview phía Việt phải cùng allowlist, không sanitize Markdown thô thay cho output HTML. Chưa có package Markdown renderer hoặc dependency verified-image trong requirements hiện tại, bổ sung phải được review trong T04. API schema có thêm content_html là computed output, không thêm column DB.
+Những lựa chọn ở §7 cần Quân/Việt/Nguyên review theo phạm vi. Đề xuất giữ Markdown gốc trong DB, render HTML rồi sanitize output; preview của Việt dùng cùng allowlist, không sanitize Markdown thô thay output HTML. Cấm script/event handler/unsafe URL và không để tính năng Markdown tải file tùy ý trên server. Server không fetch ảnh HTTP(S) do client gửi để validate nội dung Article; ảnh remote có thể làm lộ request của người đọc tới host ảnh và UI phải xử lý theo policy đã duyệt. Chưa có package renderer/image decoder trong requirements; dependency bổ sung cần review ở T04. content_html là computed output, không thêm column DB.
+
+## 7. Bảng quyết định bàn giao
+
+Đây là phương án cụ thể để reviewer quyết định, chưa phải approval. Các operation giữ nguyên tổng 18; mở rộng phục vụ media hoặc schema storage phải được review riêng nếu cần.
+
+| ID | Phương án đề xuất / điều kiện kiểm chứng | Reviewer / trạng thái |
+|---|---|---|
+| P01 — Input/lifecycle | Draft title/content rỗng được lưu; Published cần cả hai. PUT đầy đủ, slug ổn định, published_at giữ lần xuất bản đầu; server-only field bị từ chối | Quân/Việt; chờ duyệt |
+| P02 — Limits | M=5.242.880 byte, 25 triệu pixel; Markdown 100.000, Series description 10.000, max 200 membership; client/server cùng giới hạn | Quân/Việt; chờ duyệt |
+| P03 — Series | Giữ/reorder membership đã Draft/hidden; soft-deleted có thể giữ/bỏ; chỉ thêm mới bài public cùng owner. Owner nhận article_ids đầy đủ, public không nhận/count private | Quân/Việt; chờ duyệt |
+| P04 — Xóa Tag | usage_count chỉ trong phạm vi Published còn sống của Admin; xóa mọi link nhưng không trả tổng link private. Khóa đường gắn Tag và đường xóa trong cùng protocol | Quân; chờ duyệt, cần chốt số liệu cảnh báo không rò Draft |
+| P05 — Moderation | A02 cho Admin đọc hidden Published; Draft người khác vẫn 404. M02 dùng expected_updated_at với check+write nguyên tử; audit không log nội dung private | Quân/Việt; đối chiếu ADR D01-01 và UC-09 |
+| P06 — Render | Lưu Markdown gốc, render rồi sanitize HTML/preview cùng allowlist; ngăn script/unsafe URL, giữ code block/GFM | Quân/Việt; chờ duyệt renderer/allowlist |
+| P07 — Ảnh local | Đề xuất ảnh chưa công khai chỉ owner đọc/gắn; khi có tham chiếu từ Article public thì phục vụ public; khi bài không còn public, truy cập mới phải kiểm quyền lại. Cần chốt policy ảnh nhiều bài/cache/retention và cơ chế xác thực read; không cam kết thu hồi bản sao đã tải | Quân/Việt/Trường; **chưa đủ đầu vào U01** |
+
+Để đóng P07 phải có bằng chứng thiết kế cho: (1) metadata ownership ảnh và khả năng gắn vào Draft trước khi có Article ID; (2) kiểm ảnh local trong cover và URL Markdown, không chỉ cover; (3) GET ảnh không bypass quyền qua static mount/Nginx; (4) Guest/B/Admin không đọc ảnh chỉ thuộc Draft A; (5) ảnh tham chiếu nhiều bài, publish/unpublish/hide/delete và cache cùng policy; (6) cleanup upload chưa gắn và backup/restore. Cơ chế metadata lưu ở đâu, migration hay thêm route read media do Quân/Trường thống nhất trước code. Nếu nhóm chọn public ảnh Draft thay phương án trên thì cần ADR nêu rõ ngoại lệ và thông báo editor, không ngầm chọn theo URL ngẫu nhiên.
+
+### Checklist reviewer
+
+- [ ] Quân xác nhận D03/D05 và P01–P07; không suy từ D04/D05 đã merge thành nghiệm thu.
+- [ ] Việt đối chiếu editor/preview, PUT đầy đủ, Draft, Series owner/public, moderation revision và cảnh báo Tag đúng scope.
+- [ ] Nguyên đối chiếu vote_score, predicate public và fixture tương tác; không đổi API vote/bookmark.
+- [ ] Nguyên nhận đủ 18 operation/9 AC cho D12/T02; chốt version contract trước D14/T04/T07.
+- [ ] U01 chỉ chuyển sang đủ đầu vào khi P07 được ghi thành cơ chế cụ thể và đồng bộ ADR/kiến trúc.
 
 ## Changes
 
 - 03/12/2026: đặc tả bản nháp đủ 18 operation từ inventory SDD; nêu cụ thể schema/error/AC và đề xuất cần phê duyệt. Không đánh dấu endpoint đã triển khai hoặc thực thi ví dụ.
+- 04/12/2026: đối chiếu ADR/D03/D04/D05 mới; bổ sung Admin đọc hidden Published, cảnh báo Tag không lộ count Draft, atomic revision/retry, upload ownership và bảng P01–P07. Vẫn là bản chờ review; không tự chọn public ảnh Draft hoặc xác nhận triển khai.
