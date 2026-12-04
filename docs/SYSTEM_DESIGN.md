@@ -370,12 +370,14 @@ sequenceDiagram
     FE->>API: POST /api/v1/articles/{id}/vote {value: 1 | -1 | 0}
     API->>SVC: cast_vote(db, current_user, article_id, value)
     SVC->>DB: SELECT * FROM votes WHERE user_id = :uid AND article_id = :aid
-    alt value == 0 hoặc trùng lựa chọn hiện tại (Hủy vote)
+    alt value == 0 (Hủy vote)
         SVC->>DB: DELETE FROM votes WHERE id = :vote_id
     else Chưa có vote
         SVC->>DB: INSERT INTO votes (user_id, article_id, value)
     else Đổi từ Upvote sang Downvote (hoặc ngược lại)
         SVC->>DB: UPDATE votes SET value = :new_value WHERE id = :vote_id
+    else Trùng lựa chọn hiện tại
+        SVC->>DB: Giữ nguyên vote hiện tại (idempotent)
     end
     SVC->>DB: SELECT COALESCE(SUM(value), 0) FROM votes WHERE article_id = :aid
     DB-->>SVC: new_vote_score
