@@ -15,13 +15,13 @@
 
 ## Khắc phục review và chuẩn hóa sơ đồ
 
-- [ ] T1: Nguồn chuẩn/conventions và15 FK.
-- [ ] T2: Viewer_state và reload/cache contract.
-- [ ] T3: Vòng đời giữ hidden và ký hiệu quan hệ.
-- [ ] T4: Responsive132 tổ hợp và viewer320px.
-- [ ] T5: Config/JWT tests RED→GREEN.
-- [ ] T6: Readiness service/timeout/200–503.
-- [ ] T7: Frontend lint/lock/typecheck/build.
+- [x] T1: Nguồn chuẩn/conventions và15 FK.
+- [x] T2: Viewer_state và reload/cache contract.
+- [x] T3: Vòng đời giữ hidden và ký hiệu quan hệ.
+- [x] T4: Responsive132 tổ hợp và viewer320px.
+- [x] T5: Config/JWT tests RED→GREEN.
+- [x] T6: Readiness service/timeout/200–503.
+- [x] T7: Frontend lint/lock/typecheck/build.
 - [ ] T8: Renderer12 sơ đồ thẳng/vuông góc.
 - [ ] T9: Verifier và4 mutation đều bị phát hiện.
 - [ ] T10: CI backend/DB/frontend/artifact.
