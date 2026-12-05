@@ -43,6 +43,9 @@ export async function checkDialogs(page, diagramCount) {
       if (closeMethod==='Escape') await page.keyboard.press('Escape');
       else await page.locator('dialog button').click();
       await page.waitForFunction(() => !document.querySelector('dialog').open);
+      // A dialog's close event runs after its open flag changes. Wait for its
+      // close handler to move the SVG back before checking the restored DOM.
+      await page.locator(`[id="${id}-view"] > svg`).waitFor({state:'attached',timeout:5000}).catch(()=>{});
       assert.equal(await page.locator(`[id="${id}-view"] svg`).count(),1,`Missing restored SVG ${id}`);
       assert.equal(await page.locator('main .diagram svg').count(),diagramCount);
       assert.equal(await page.locator('dialog svg').count(),0);
