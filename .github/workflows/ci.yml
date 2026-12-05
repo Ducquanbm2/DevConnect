@@ -6,29 +6,126 @@ on:
   push:
     branches: [develop, main]
 
+permissions:
+  contents: read
+
 jobs:
   backend-ci:
-    name: Backend Lint & Unit Tests (Python 3.11)
+    name: Backend Lint, Unit Tests & Database Readiness
+    timeout-minutes: 10
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: devconnect
+          POSTGRES_PASSWORD: ci-test-password
+          POSTGRES_DB: devconnect_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U devconnect -d devconnect_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ENVIRONMENT: test
+      DATABASE_URL: postgresql+psycopg://devconnect:ci-test-password@127.0.0.1:5432/devconnect_test
     defaults:
       run:
         working-directory: backend
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-          cache: "pip"
+          python-version: '3.11'
+          cache: pip
           cache-dependency-path: backend/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: ruff check .
+      - run: pytest -v
+      - name: Verify readiness against PostgreSQL
+        run: |
+          python - <<'PY'
+          from fastapi.testclient import TestClient
+          from app.main import app
+          with TestClient(app) as client:
+              assert client.get('/api/v1/health').status_code == 200
+          PY
+      - name: Stop the disposable test database
+        run: docker stop '${{ job.services.postgres.id }}'
+      - name: Verify unavailable database returns 503
+        run: |
+          python - <<'PY'
+          from fastapi.testclient import TestClient
+          from app.main import app
+          with TestClient(app) as client:
+              response = client.get('/api/v1/health')
+              assert response.status_code == 503
+              assert response.json()['error']['code'] == 'SERVICE_UNAVAILABLE'
+          PY
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+  frontend-ci:
+    name: Frontend Lint, Typecheck & Production Build
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Ensure build does not rewrite TypeScript configuration
+        run: git diff --exit-code -- tsconfig.json
 
-      - name: Run Ruff Linter
-        run: ruff check .
-
-      - name: Run Pytest Unit Tests
-        run: pytest -v
+  pa03-artifacts:
+    name: PA03 Diagrams, Artifact Verification & Negative Tests
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    env:
+      PA03_NODE_MODULES: ${{ github.workspace }}/tools/pa03/node_modules
+      PA03_MERMAID_BUNDLE: ${{ github.workspace }}/tools/pa03/node_modules/mermaid/dist/mermaid.min.js
+      PA03_PROOF_DIR: /tmp/pa03-ci-proof
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tools/pa03/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned artifact tools
+        run: npm ci --ignore-scripts
+        working-directory: tools/pa03
+      - name: Install isolated Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: tools/pa03
+      - name: Configure browser executable
+        working-directory: tools/pa03
+        run: node -e "require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'PA03_CHROME='+require('playwright').chromium.executablePath()+'\n')"
+      - name: Verify committed submission and source provenance
+        run: node scripts/verify_pa03.mjs
+      - name: Build from canonical source and verify again
+        run: |
+          node scripts/build_pa03.mjs
+          node scripts/verify_pa03.mjs
+      - name: Verify intentional mistakes are rejected
+        run: node scripts/test_pa03_verifier.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pa03-validation-evidence
+          path: |
+            /tmp/pa03-ci-proof
+            tasks/pa03-validation.json
+            tasks/pa03-mutation-validation.json
+          retention-days: 7
