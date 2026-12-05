@@ -1,0 +1,39 @@
+{
+  "python": "3.14.7",
+  "openapiOperations": [
+    "GET /api/v1/health"
+  ],
+  "unavailableDbProbe": "OperationalError",
+  "healthWithUnavailableDb": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "message": "DevConnect API đang hoạt động bình thường.",
+      "data": {
+        "service": "DevConnect API",
+        "version": "1.0.0",
+        "environment": "development",
+        "status": "healthy"
+      }
+    }
+  },
+  "unimplementedSampleRoutes": {
+    "/api/v1/articles": 404,
+    "/api/v1/tags": 404,
+    "/api/v1/series": 404,
+    "/api/v1/users/me": 404
+  },
+  "passwordHash": {
+    "algorithm": "argon2",
+    "correct": true,
+    "wrong": false
+  },
+  "productionAcceptsDefaultSecret": true,
+  "jwtWithoutExpirationAccepted": true,
+  "ormVsExtractorDifferences": [],
+  "ormCounts": {
+    "tables": 9,
+    "columns": 62,
+    "foreignKeys": 13
+  }
+}

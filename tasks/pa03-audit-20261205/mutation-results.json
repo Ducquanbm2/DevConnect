@@ -1,0 +1,22 @@
+[
+  {
+    "mutation": "wrong_nullable",
+    "verifierExit": 0,
+    "detected": false
+  },
+  {
+    "mutation": "wrong_html_contribution",
+    "verifierExit": 0,
+    "detected": false
+  },
+  {
+    "mutation": "broken_dialog_restore",
+    "verifierExit": 0,
+    "detected": false
+  },
+  {
+    "mutation": "wrong_column_type_control",
+    "verifierExit": 1,
+    "detected": true
+  }
+]

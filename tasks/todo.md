@@ -12,3 +12,18 @@
 - [x] Xem screenshot desktop/mobile và các sơ đồ; sửa lỗi hiển thị.
 - [x] Tự review diff/report, lưu bằng chứng kiểm tra và commit.
 - [x] Push Truong_PA3, xác minh remote; chuẩn bị hai file nộp để bàn giao.
+
+## Khắc phục review và chuẩn hóa sơ đồ
+
+- [ ] T1: Nguồn chuẩn/conventions và15 FK.
+- [ ] T2: Viewer_state và reload/cache contract.
+- [ ] T3: Vòng đời giữ hidden và ký hiệu quan hệ.
+- [ ] T4: Responsive132 tổ hợp và viewer320px.
+- [ ] T5: Config/JWT tests RED→GREEN.
+- [ ] T6: Readiness service/timeout/200–503.
+- [ ] T7: Frontend lint/lock/typecheck/build.
+- [ ] T8: Renderer12 sơ đồ thẳng/vuông góc.
+- [ ] T9: Verifier và4 mutation đều bị phát hiện.
+- [ ] T10: CI backend/DB/frontend/artifact.
+- [ ] T11: Build2 file và review resolution.
+- [ ] T12: Push/PR/squash merge develop, xác minh remote.

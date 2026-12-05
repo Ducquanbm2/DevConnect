@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-05",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "reviewedBranch": "Truong_PA3",
+  "reviewedHead": "82d23afaab48658d0e260140e145d34587febcc1",
+  "equivalentDevelopTreeAtStart": "2d79c64d2ae142ce6ca795a5fa088799c983f28d",
+  "submissionSha256": {
+    "24120218_24120486_24120245_24120205.html": "045ad8e968c03b37b8dd762fa2f44d8d5e5ae4d8636bcc2c9686239416724883",
+    "24120218_24120486_24120245_24120205.md": "62ac7a6f04dcdae0638fbbebb7971d04c8086135902eddda570fbfff5f18604a"
+  },
+  "artifactVerifier": "PASS on unchanged delivered pair",
+  "prototypeRenderCases": 132,
+  "prototypeOverflowCases": 12,
+  "reportDialogsPassed": 12,
+  "reviewOnly": true,
+  "applicationSourceChanged": false,
+  "limits": [
+    "Only Chrome 155 tested; no Firefox/Edge/browser-version matrix",
+    "No Docker executable; no live PostgreSQL transaction/concurrency or backup/restore tests",
+    "No load test or full business E2E; business endpoints not implemented",
+    "Frontend production build inconclusive: child process stdout capture empty in environment",
+    "Fresh artifact rebuild was not executed: automatic approval review usage limit",
+    "GitHub image-render probe not executed: automatic approval review rejected export of a private repository figure"
+  ]
+}
