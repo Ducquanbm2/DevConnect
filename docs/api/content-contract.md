@@ -1,7 +1,7 @@
 # D10 — API Article, Search, Upload, Series, Tag và Admin
 
 Owner: Trần Nhật Trường (24120486). Reviewer: Nguyễn Đức Quân; phối hợp Việt/Nguyên.
-Ngày cập nhật: 04/12/2026. Baseline đối chiếu: develop `553eff1`, ADR-0001 và D03 bản `c7e934b`, D04/D05 đã merge qua PR #2/#3.
+Ngày cập nhật: 05/12/2026. Baseline đối chiếu: develop `553eff1`, ADR-0001 và D03 bản `c7e934b`, D04/D05 đã merge qua PR #2/#3; bổ sung đối chiếu [D08 tại dc66176](https://github.com/Ducquanbm2/DevConnect/blob/dc66176ea6b6cd38249ea938d91a722c073c6fd2/docs/design/D08-ui-flow.md) qua PR #6, chưa merge.
 Trạng thái: **Draft / chưa duyệt**, chưa có endpoint nào dưới đây được triển khai trong snapshot. Đây là đề xuất cụ thể để đóng các khoảng trống contract, không xác nhận D03/D05/D14 đã được duyệt. Đọc SYSTEM_DESIGN §4 để biết inventory gốc; tài liệu này đặc tả 18 operation thuộc Trường, không thay Auth hoặc tương tác của người khác.
 
 ## 1. Quy ước chung
@@ -18,6 +18,9 @@ Trạng thái: **Draft / chưa duyệt**, chưa có endpoint nào dưới đây 
 - Error order: route bảo vệ xác thực trước; role Admin trước lookup target; lookup + kiểm quyền trước ghi dữ liệu; schema validation có thể do framework xử lý sớm nhưng không được làm lộ nội dung private. Detail public không thấy tài nguyên luôn dùng lỗi chung 404.
 - Chưa có endpoint restore, đổi owner hoặc hard delete Article. URL/slug không được dùng để đọc file path.
 - Các POST tạo tài nguyên không có idempotency key ở phiên bản này: nếu mất phản hồi, client kiểm tra lại danh sách quản lý trước khi tạo lại; retry mù có thể tạo bản ghi/file thứ hai. PUT là thay thế đầy đủ, không cam kết giữ nguyên updated_at khi gửi lại. DELETE Article/Series trả 404 khi đã xóa; moderation revision và xác nhận xóa Tag có quy tắc retry riêng bên dưới.
+- Đề xuất response có dữ liệu owner/private hoặc Admin dùng `Cache-Control: private, no-store`. Khi có optional token, không chia sẻ response đã phân quyền cho guest/user khác qua CDN, SSR hoặc application cache. JWT chỉ trong Authorization/session hợp lệ, không nằm trong URL preview, log hoặc link chia sẻ. Frontend phải bỏ dữ liệu private khi đổi tài khoản/đăng xuất.
+
+Bàn giao cho D08/T06/T08: [content-frontend-handoff.md](content-frontend-handoff.md), gồm trả lời Q1–Q7, owner lookup bằng ID và ví dụ PUT đầy đủ. Đây là phần của D10; không thay reviewer D08 là Nguyên hoặc xác nhận P01–P07 đã được duyệt.
 
 ## 2. Schema request
 
@@ -71,7 +74,8 @@ PUT thay đầy đủ. Server sinh slug ≤80, giữ slug khi rename; normalized
 | ArticleWriteResult | ArticleDetail của bài chính owner, không trả secret; xóa trả data={id,deleted_at} |
 | SeriesSummary | id int; title ≤255; slug ≤280; description ≤10.000/null; author AuthorSummary; article_count int≥0 theo scope được phép; created_at/updated_at timestamp |
 | SeriesPublicDetail | SeriesSummary + articles array[ArticleSummary] public theo position; navigation array[{article_id:int,position:int,previous_slug:string/null,next_slug:string/null}]; bỏ qua thành viên không public |
-| SeriesOwnerDetail | SeriesPublicDetail + article_ids array[int] đầy đủ theo position, chỉ owner có token; article_count ở owner tính membership, không dùng làm public count |
+| SeriesOwnerMember | article_id positive int; position positive int; state enum PUBLISHED,DRAFT,HIDDEN,DELETED; article ArticleSummary hoặc null. Ưu tiên state DELETED rồi DRAFT rồi HIDDEN rồi PUBLISHED; article=null cho soft-deleted, không trả title/slug/content của bản đã xóa |
+| SeriesOwnerDetail | SeriesPublicDetail + article_ids array[int] và memberships array[SeriesOwnerMember] đầy đủ theo position, chỉ owner có token; article_count ở owner tính membership, không dùng làm public count. articles/navigation vẫn chỉ public; memberships có Draft/hidden của chính owner để dựng UI quản lý |
 | UploadResult | url string ≤500; mime_type enum image/png,image/jpeg,image/webp; size_bytes int 1..5.242.880; width,height positive int |
 | ModerationResult | id int; status enum; is_hidden bool; deleted_at timestamp/null; updated_at timestamp |
 
@@ -117,6 +121,7 @@ Mọi endpoint áp dụng 422 validation và 500 INTERNAL_ERROR chung, không l�
 
 - User. Query page/page_size; status optional DRAFT/PUBLISHED. 200 ArticleSummary phân trang của current_user, gồm hidden nhưng loại soft-deleted; sort updated_at DESC,id DESC. Không nhận author_id query.
 - 422 filter sai. Nguyên/Việt không dùng public feed để quản lý Draft.
+- Đề xuất query `id` positive int optional để UI-10 tải lại editor theo Article ID mà không quét mọi trang. Kết hợp AND với status nếu có, luôn lọc current_user và deleted_at IS NULL; thiếu/khác owner/đã xóa trả 200 data=[] và total_items=0, không lộ tồn tại. Khớp tối đa một bài, total_items=1; frontend đặt page=1 rồi lấy slug gọi A02 để nhận content_markdown. Không thêm endpoint GET bằng ID ngoài inventory.
 
 ### U01 — POST /uploads/images
 
@@ -130,11 +135,13 @@ Mọi endpoint áp dụng 422 validation và 500 INTERNAL_ERROR chung, không l�
 
 - Public; page/page_size; đề xuất query scope enum public/mine default public. scope=mine yêu cầu User, trả Series của current_user kể cả rỗng; scope public chỉ Series có ≥1 bài public, article_count chỉ số bài public.
 - 200 SeriesSummary phân trang, sort created_at DESC,id DESC. scope mine thiếu token: 401; scope sai: 422. Không thêm route quản lý ngoài inventory gốc.
+- Đề xuất query `id` positive int optional. UI-12 dùng `scope=mine&id=<id>&page=1` lấy slug rồi gọi S02 nhận SeriesOwnerDetail, kể cả Series rỗng. Với scope public vẫn áp dụng điều kiện có bài public; id không bỏ qua visibility. Không khớp trả 200 data=[] và total_items=0; khớp tối đa một Series. Không cần quét trang hoặc thêm route GET theo ID.
 
 ### S02 — GET /series/{slug}
 
 - Public + optional token; slug 1..280. 200 SeriesPublicDetail, hoặc SeriesOwnerDetail nếu đúng owner.
 - 404 SERIES_NOT_FOUND nếu không tồn tại, hoặc không có bài public và không phải owner. Public không nhận article_ids/private metadata. Điều hướng bỏ qua Draft/hidden/deleted, nhưng position output giữ giá trị lưu, có thể có khoảng trống.
+- Owner response có memberships như §3, gồm Draft/hidden thuộc chính mình. Soft-deleted chỉ giữ article_id/position/state, article=null để UI cho bỏ khỏi Series mà không lấy lại nội dung đã xóa. Guest/B/Admin không sở hữu chỉ nhận SeriesPublicDetail, không nhận memberships hoặc article_ids.
 
 ### S03 — POST /series
 
@@ -279,6 +286,8 @@ Những lựa chọn ở §7 cần Quân/Việt/Nguyên review theo phạm vi. �
 | P06 — Render | Lưu Markdown gốc, render rồi sanitize HTML/preview cùng allowlist; ngăn script/unsafe URL, giữ code block/GFM | Quân/Việt; chờ duyệt renderer/allowlist |
 | P07 — Ảnh local | Đề xuất ảnh chưa công khai chỉ owner đọc/gắn; khi có tham chiếu từ Article public thì phục vụ public; khi bài không còn public, truy cập mới phải kiểm quyền lại. Cần chốt policy ảnh nhiều bài/cache/retention và cơ chế xác thực read; không cam kết thu hồi bản sao đã tải | Quân/Việt/Trường; **chưa đủ đầu vào U01** |
 
+Phần đối chiếu D08 ngày 05/12 bổ sung query id ở A06/S01 và memberships chỉ owner ở S02 để dựng UI-10/UI-12 sau reload. Các bổ sung này vẫn cần Quân/Việt review cùng P01/P03; public profile/author filter của D08 Q4 chưa có trong 18 operation và chưa được tự thêm. Phạm vi xác nhận của Trường và các việc chờ Quân/Nguyên nằm trong bản bàn giao liên kết ở §1.
+
 Để đóng P07 phải có bằng chứng thiết kế cho: (1) metadata ownership ảnh và khả năng gắn vào Draft trước khi có Article ID; (2) kiểm ảnh local trong cover và URL Markdown, không chỉ cover; (3) GET ảnh không bypass quyền qua static mount/Nginx; (4) Guest/B/Admin không đọc ảnh chỉ thuộc Draft A; (5) ảnh tham chiếu nhiều bài, publish/unpublish/hide/delete và cache cùng policy; (6) cleanup upload chưa gắn và backup/restore. Cơ chế metadata lưu ở đâu, migration hay thêm route read media do Quân/Trường thống nhất trước code. Nếu nhóm chọn public ảnh Draft thay phương án trên thì cần ADR nêu rõ ngoại lệ và thông báo editor, không ngầm chọn theo URL ngẫu nhiên.
 
 ### Checklist reviewer
@@ -293,3 +302,4 @@ Những lựa chọn ở §7 cần Quân/Việt/Nguyên review theo phạm vi. �
 
 - 03/12/2026: đặc tả bản nháp đủ 18 operation từ inventory SDD; nêu cụ thể schema/error/AC và đề xuất cần phê duyệt. Không đánh dấu endpoint đã triển khai hoặc thực thi ví dụ.
 - 04/12/2026: đối chiếu ADR/D03/D04/D05 mới; bổ sung Admin đọc hidden Published, cảnh báo Tag không lộ count Draft, atomic revision/retry, upload ownership và bảng P01–P07. Vẫn là bản chờ review; không tự chọn public ảnh Draft hoặc xác nhận triển khai.
+- 05/12/2026: đối chiếu D08 PR #6; bổ sung bảng bàn giao Q1–Q7, owner lookup bằng ID, memberships riêng owner và cache dữ liệu private; giữ 18 operation, chưa thêm public-profile API hoặc ghi P07 đã được duyệt.
