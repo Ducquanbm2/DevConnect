@@ -1,9 +1,9 @@
 # DEVCONNECT — TÀI LIỆU THIẾT KẾ PHẦN MỀM
 
-**Môn học:** Nhập môn Công nghệ Phần mềm  
-**Bài thực hành:** PA03 — Design Report  
-**Phiên bản:** 1.0  
-**Ngày hoàn thiện:** 05/12/2026  
+**Môn học:** Nhập môn Công nghệ Phần mềm<br>
+**Bài thực hành:** PA03 — Design Report<br>
+**Phiên bản:** 1.0<br>
+**Ngày hoàn thiện:** 05/12/2026<br>
 **Nhóm:** 24120218 — 24120486 — 24120245 — 24120205
 
 DevConnect là nền tảng chia sẻ bài viết kỹ thuật bằng Markdown, hỗ trợ tìm kiếm, chuỗi bài học tập, bình luận hai cấp, đánh giá, lưu bài và kiểm duyệt. Báo cáo chuyển các yêu cầu US-01…US-11 thành mô hình nghiệp vụ, kiến trúc, thiết kế lưu trữ, giao diện và hợp đồng API để nhóm triển khai thống nhất.
