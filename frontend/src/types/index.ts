@@ -41,6 +41,13 @@ export interface PaginationMeta {
   total_pages: number;
 }
 
+/** ArticleDetail design contract: rehydrate controls after reload/account switch. */
+export interface ArticleDetail extends ArticleSummary {
+  content_markdown: string;
+  content_html: string;
+  viewer_state: { user_vote: -1 | 0 | 1; saved: boolean } | null;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   message?: string;

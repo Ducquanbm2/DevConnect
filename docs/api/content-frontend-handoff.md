@@ -84,3 +84,7 @@ Các mục dưới đây là tiêu chí kiểm thử bàn giao, **chưa phải T
 ## 5. Bàn giao cho người phụ trách
 
 Trường đã chuẩn bị câu trả lời API và cập nhật D10; Việt/Nguyên có thể dùng tài liệu này làm đầu vào để chỉnh D08/D12. Quân review query id, memberships, scope count và các quyết định P01–P07 trước D14. Giữ nguyên owner/reviewer: Việt làm D08, Nguyên review D08; Trường không tự duyệt PR #6 hoặc sửa trực tiếp hai file D08 trong nhánh của Việt.
+
+## PA03 v1.1 — hydrate tương tác sau reload
+
+ArticleDetail có viewer_state: Guest=null, authenticated={user_vote:-1|0|1,saved:boolean}. Khởi tạo nút từ response này, không suy lựa chọn từ tổng vote_score hoặc giữ state qua đổi tài khoản. Bấm lại lựa chọn active gửi value=0. Dữ liệu có context JWT dùng private,no-store; logout/account switch xóa cache/state trước tải lại. Kiểm A vote/lưu→reload→hủy, rồi B/Guest không nhận state A.

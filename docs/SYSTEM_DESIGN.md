@@ -21,11 +21,11 @@
 
 ```mermaid
 erDiagram
-    USERS ||--o{ ARTICLES : "writes (author_id)"
-    USERS ||--o{ SERIES : "creates (author_id)"
-    USERS ||--o{ COMMENTS : "posts (user_id)"
-    USERS ||--o{ VOTES : "casts (user_id)"
-    USERS ||--o{ BOOKMARKS : "saves (user_id)"
+    USERS ||..o{ ARTICLES : "writes (author_id)"
+    USERS ||..o{ SERIES : "creates (author_id)"
+    USERS ||..o{ COMMENTS : "posts (user_id)"
+    USERS ||..o{ VOTES : "casts (user_id)"
+    USERS ||..o{ BOOKMARKS : "saves (user_id)"
 
     ARTICLES ||--o{ ARTICLE_TAGS : "has"
     TAGS ||--o{ ARTICLE_TAGS : "tagged_in"
@@ -33,11 +33,11 @@ erDiagram
     SERIES ||--o{ SERIES_ARTICLES : "contains"
     ARTICLES ||--o{ SERIES_ARTICLES : "belongs_to"
 
-    ARTICLES ||--o{ COMMENTS : "has"
+    ARTICLES ||..o{ COMMENTS : "has"
     COMMENTS ||--o{ COMMENTS : "replies_to (parent_id)"
 
-    ARTICLES ||--o{ VOTES : "receives"
-    ARTICLES ||--o{ BOOKMARKS : "bookmarked_in"
+    ARTICLES ||..o{ VOTES : "receives"
+    ARTICLES ||..o{ BOOKMARKS : "bookmarked_in"
 
     USERS {
         int id PK
