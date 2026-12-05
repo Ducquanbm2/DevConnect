@@ -45,3 +45,6 @@ Thumbs.db
 docker-data/
 Template#2-ThietKe-Compact-2019.docx
 Template#3-KiemThu-Compact.docx
+# Generated TypeScript/Next.js declarations and incremental cache
+*.tsbuildinfo
+frontend/next-env.d.ts
