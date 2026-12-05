@@ -3,9 +3,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import {sourceFingerprint, rendererVersion} from './pa03_source.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const runtime = process.env.PA03_NODE_MODULES || '/home/tran-nhat-truong/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules';
+const localRuntime=path.join(root,'tools/pa03/node_modules');
+const runtime = process.env.PA03_NODE_MODULES || await fs.access(localRuntime).then(()=>localRuntime,()=>'/home/tran-nhat-truong/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
 const requireRuntime = createRequire(path.join(runtime, '_pa03_loader.cjs'));
 const { chromium } = requireRuntime('playwright');
 const { marked } = await import(pathToFileURL(requireRuntime.resolve('marked')).href);
@@ -13,12 +16,17 @@ const sharp = requireRuntime('sharp');
 const stem = '24120218_24120486_24120245_24120205';
 const out = path.join(root, 'submissions/PA03');
 const proof = process.env.PA03_PROOF_DIR || '/tmp/devconnect-pa03-proof';
-const mermaidBundle = process.env.PA03_MERMAID_BUNDLE || '/tmp/devconnect-pa3-tools/node_modules/mermaid/dist/mermaid.min.js';
+const localBundle=path.join(runtime,'mermaid/dist/mermaid.min.js');
+const mermaidBundle = process.env.PA03_MERMAID_BUNDLE || await fs.access(localBundle).then(()=>localBundle,()=>'/tmp/devconnect-pa3-diagram-tools/node_modules/mermaid/dist/mermaid.min.js');
+const renderer=JSON.parse(await fs.readFile(path.resolve(path.dirname(mermaidBundle),'../package.json'),'utf8'));
+assert.equal(renderer.version,rendererVersion,'Use the pinned Mermaid renderer');
 await fs.mkdir(out, { recursive: true });
 await fs.mkdir(proof, { recursive: true });
 const schema = JSON.parse(execFileSync(process.env.PA03_PYTHON || 'python3', [path.join(root, 'scripts/pa03_schema.py')], { encoding: 'utf8' }));
 let markdown = await fs.readFile(path.join(root, 'docs/PA03-DesignReport.md'), 'utf8');
 markdown = markdown.replace('<!-- DATA_DICTIONARY -->', schema.markdown);
+const fingerprint=await sourceFingerprint(root,schema.markdown);
+markdown=`<!-- PA03_SOURCE_SHA256:${fingerprint} -->\n`+markdown;
 
 const browser = await chromium.launch({
   executablePath: process.env.PA03_CHROME || '/usr/bin/google-chrome',
@@ -43,7 +51,8 @@ try {
     const [screen, width, caption] = shots[i];
     await uiPage.locator('#screenSelect').selectOption(screen);
     await uiPage.locator(`[data-vp="${width}"]`).click();
-    const raw = await uiPage.locator('#viewport').screenshot({ animations: 'disabled' });
+    await uiPage.waitForFunction(w => Math.round(document.getElementById('viewport').getBoundingClientRect().width)===w, Number(width));
+    const raw = await uiPage.locator('#viewport').screenshot({ animations: 'disabled', style: '.inspector{visibility:hidden!important}' });
     const png = await sharp(raw).resize({ width: Math.min(Number(width), 1400), withoutEnlargement: true }).png({ palette: true }).toBuffer();
     await fs.writeFile(path.join(proof, `ui-${i + 1}-${screen}-${width}.png`), png);
     const cls = width === '375' ? 'ui-figure ui-mobile' : 'ui-figure';
@@ -58,11 +67,11 @@ try {
   await renderPage.addScriptTag({ path: mermaidBundle });
   await renderPage.evaluate(() => {
     window.mermaid.initialize({
-      startOnLoad: false, securityLevel: 'strict', theme: 'base',
+      startOnLoad: false, securityLevel: 'strict', theme: 'base', layout: 'layered', look: 'classic', layered: { edgeRouting: 'straight', lineHops: 'gap' },
       fontFamily: 'Arial, DejaVu Sans, sans-serif',
       themeVariables: { primaryColor: '#edf5ff', primaryTextColor: '#153453', primaryBorderColor: '#547eaa', lineColor: '#54718a', secondaryColor: '#f2f8f5', tertiaryColor: '#f8fafc', fontSize: '15px' },
-      flowchart: { htmlLabels: false, useMaxWidth: false, curve: 'basis' },
-      sequence: { useMaxWidth: false, wrap: true, actorMargin: 36, diagramMarginX: 24, diagramMarginY: 24 },
+      flowchart: { htmlLabels: false, useMaxWidth: false, curve: 'linear' },
+      sequence: { rightAngles: true, useMaxWidth: false, wrap: true, actorMargin: 36, diagramMarginX: 24, diagramMarginY: 24 },
       er: { useMaxWidth: false, fontSize: 14, entityPadding: 18 },
       class: { useMaxWidth: false },
       maxTextSize: 100000,
@@ -119,7 +128,7 @@ try {
     *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:#edf2f7;color:var(--ink);font:15px/1.72 Arial,"DejaVu Sans",sans-serif}
     a{color:#155e9b;text-underline-offset:3px}button{font:inherit;cursor:pointer}.shell{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:1400px;margin:0 auto;padding:32px 28px;gap:28px}
     .sidebar{position:sticky;top:24px;align-self:start;font-size:13px}.sidebar strong{display:block;color:#103e68;font-size:18px;margin-bottom:8px}.sidebar p{color:#617185;margin:0 0 20px}.sidebar a{display:block;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none}.sidebar button{background:#fff;border:1px solid #b6c8d8;border-radius:6px;padding:8px 14px;margin-top:18px}
-    main{background:#fff;padding:52px 58px;box-shadow:0 3px 22px #162d4710;min-width:0;border:1px solid #dbe4ed}h1{font-size:30px;line-height:1.25;letter-spacing:-.6px;color:#113f65;margin:0 0 26px;padding-bottom:22px;border-bottom:3px solid #2879b4}h2{font-size:24px;line-height:1.3;color:#123f65;margin:54px 0 20px;padding-bottom:10px;border-bottom:1px solid var(--line)}h3{font-size:18px;color:#244f72;margin:32px 0 14px}p{margin:12px 0 18px}strong{color:#183c5c}li{margin:7px 0}code{font:12px/1.65 Consolas,"DejaVu Sans Mono",monospace;background:#f0f4f8;padding:2px 4px;border-radius:3px;overflow-wrap:anywhere}pre{background:#102c43;color:#edf4fa;padding:20px;overflow:auto;line-height:1.55;font-size:12px;border-radius:5px}pre code{background:none;color:inherit;padding:0;white-space:pre;overflow-wrap:normal}
+    main{overflow-wrap:anywhere;background:#fff;padding:52px 58px;box-shadow:0 3px 22px #162d4710;min-width:0;border:1px solid #dbe4ed}h1{overflow-wrap:anywhere;font-size:30px;line-height:1.25;letter-spacing:-.6px;color:#113f65;margin:0 0 26px;padding-bottom:22px;border-bottom:3px solid #2879b4}h2{font-size:24px;line-height:1.3;color:#123f65;margin:54px 0 20px;padding-bottom:10px;border-bottom:1px solid var(--line)}h3{font-size:18px;color:#244f72;margin:32px 0 14px}p{margin:12px 0 18px}strong{color:#183c5c}li{margin:7px 0}code{font:12px/1.65 Consolas,"DejaVu Sans Mono",monospace;background:#f0f4f8;padding:2px 4px;border-radius:3px;overflow-wrap:anywhere}pre{background:#102c43;color:#edf4fa;padding:20px;overflow:auto;line-height:1.55;font-size:12px;border-radius:5px}pre code{background:none;color:inherit;padding:0;white-space:pre;overflow-wrap:normal}
     .table-scroll{overflow:auto;margin:20px 0 26px;border:1px solid var(--line);border-radius:4px}table{border-collapse:collapse;width:100%;font-size:12px;line-height:1.6}th,td{padding:10px 11px;text-align:left;vertical-align:top;border:1px solid #dee5ec;overflow-wrap:anywhere;min-width:75px}th{background:#e8f1f9;color:#153f62;font-weight:700}tr:nth-child(even) td{background:#f8fafc}td code{font-size:11px}
     figure{margin:24px 0 30px}figcaption{color:#506175;font-size:12px;line-height:1.55;margin-top:10px;text-align:center}.diagram{position:relative;border:1px solid #d9e3ec;border-radius:6px;padding:30px 14px 14px;background:#fcfdff;overflow:auto}.diagram-inner{min-width:650px}.diagram svg{width:100%;height:auto;display:block;max-width:none!important}.diagram-open{position:sticky;left:0;top:0;float:right;font-size:11px;padding:3px 7px;color:#1e587d;background:white;border:1px solid #c5d6e4;border-radius:4px;z-index:1}.ui-figure img{display:block;width:100%;height:auto;border:1px solid #d2dde8;border-radius:5px}.ui-mobile{max-width:390px;margin-left:auto;margin-right:auto}
     dialog{width:min(96vw,1600px);max-height:94vh;border:1px solid #8ea9bf;border-radius:8px;padding:20px;box-shadow:0 20px 90px #152b4670}dialog::backdrop{background:#10283f99}.dialog-tools{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:white;padding-bottom:12px}.dialog-tools button{padding:6px 15px;border:1px solid #8ea9bf;border-radius:4px;background:white}.dialog-content{overflow:auto;max-height:80vh}.dialog-content svg{min-width:1000px;width:100%;height:auto}
@@ -134,10 +143,10 @@ try {
     modal.addEventListener('close',()=>{if(origin&&content.firstElementChild)origin.append(content.firstElementChild);origin=null;});
     modal.querySelector('button').addEventListener('click',()=>modal.close());
   `;
-  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="DevConnect Design Report PA03 — 24120218, 24120486, 24120245, 24120205"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>DevConnect — PA03 Design Report</title><style>${css}</style></head><body><div class="shell"><aside class="sidebar"><strong>DEVCONNECT</strong><p>PA03 · Design Report<br>05/12/2026 · Phiên bản 1.0</p><nav aria-label="Mục lục báo cáo">${toc}</nav><button type="button" data-print>In / Lưu PDF</button></aside><main>${body}</main></div><dialog aria-label="Sơ đồ phóng to"><div class="dialog-tools"><strong>Chi tiết sơ đồ</strong><button type="button">Đóng</button></div><div class="dialog-content"></div></dialog><script>${js}</script></body></html>`;
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="DevConnect Design Report PA03 — 24120218, 24120486, 24120245, 24120205"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>DevConnect — PA03 Design Report</title><style>${css}</style></head><body><div class="shell"><aside class="sidebar"><strong>DEVCONNECT</strong><p>PA03 · Design Report<br>05/12/2026 · Phiên bản 1.1</p><nav aria-label="Mục lục báo cáo">${toc}</nav><button type="button" data-print>In / Lưu PDF</button></aside><main>${body}</main></div><dialog aria-label="Sơ đồ phóng to"><div class="dialog-tools"><strong>Chi tiết sơ đồ</strong><button type="button">Đóng</button></div><div class="dialog-content"></div></dialog><script>${js}</script></body></html>`;
   await fs.writeFile(path.join(out, `${stem}.md`), markdown);
   await fs.writeFile(path.join(out, `${stem}.html`), html);
-  await fs.writeFile(path.join(proof, 'build-metadata.json'), JSON.stringify({ stem, core: { tables: 9, columns: 62, fks: 13 }, media: { tables: 1, columns: 12, fks: 2 }, diagrams: diagrams.map(({ id, source }) => ({ id, source })), uiFigures: shots.length, headings }, null, 2));
+  await fs.writeFile(path.join(proof, 'build-metadata.json'), JSON.stringify({ stem, rendererVersion, sourceFingerprint: fingerprint, core: { tables: 9, columns: 62, fks: 13 }, media: { tables: 1, columns: 12, fks: 2 }, diagrams: diagrams.map(({ id, source }) => ({ id, source })), uiFigures: shots.length, headings }, null, 2));
   console.log(JSON.stringify({ markdown: path.join(out, `${stem}.md`), html: path.join(out, `${stem}.html`), diagrams: diagrams.length, uiFigures: shots.length, htmlBytes: Buffer.byteLength(html), markdownBytes: Buffer.byteLength(markdown) }, null, 2));
 } finally {
   await browser.close();

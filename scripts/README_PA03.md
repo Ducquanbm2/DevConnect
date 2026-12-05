@@ -1,33 +1,38 @@
-# Build và kiểm tra bộ nộp PA03
+# Build và kiểm tra PA03
 
-Nguồn nội dung: `docs/PA03-DesignReport.md`. Dữ liệu core được `pa03_schema.py` đọc tĩnh từ AST model/mixin; không import hoặc chạy backend. Marker từ điển/ảnh được thay khi build.
+Nguồn chính: docs/PA03-DesignReport.md; dữ liệu core đọc tĩnh từ SQLAlchemy declarations bằng pa03_schema.py. Bộ nộp trong submissions/PA03 chỉ có một MD và một HTML tên bốn MSSV. HTML nhúng SVG/PNG/CSS/JS, mở offline; không cần nộp tool/proof riêng.
 
-Đầu ra trong `submissions/PA03` chỉ có đúng hai file cùng stem `24120218_24120486_24120245_24120205` với đuôi `.md` và `.html`. Markdown giữ Mermaid source và ảnh nhúng; HTML dùng SVG đã render và ảnh nhúng, không phụ thuộc CDN khi mở. Không cần nộp thư mục scripts/tasks hoặc ảnh proof riêng.
+## Công cụ tái tạo
 
-## Công cụ
-
-- Python3 standard library cho schema extractor.
-- Node.js và packages `marked`, `playwright`, `sharp` từ runtime đã cấu hình; Chrome/Chromium riêng cho build/test, profile tạm không dùng phiên đăng nhập cá nhân.
-- Mermaid 10.9.3, bundle `mermaid/dist/mermaid.min.js`, chỉ dùng lúc build.
-
-Trong môi trường hiện tại, các đường dẫn runtime mặc định đã được cấu hình trong hai script. Trên môi trường khác, thiết lập:
+Node24 và Python3.11+; Chrome/Chromium trong profile riêng. Dependency build pin và khóa tại tools/pa03/package-lock.json: Mermaid12.4.1, Playwright1.62.1, marked17.0.5, sharp0.35.5. Đây là tool boundary riêng, không thêm thư viện vẽ vào ứng dụng frontend.
 
 ```bash
-export PA03_NODE_MODULES=/absolute/path/to/node_modules
-export PA03_MERMAID_BUNDLE=/absolute/path/to/mermaid/dist/mermaid.min.js
-export PA03_CHROME=/absolute/path/to/chrome
-export PA03_PYTHON=python3
-export PA03_PROOF_DIR=/tmp/devconnect-pa03-proof
+cd tools/pa03
+npm ci --ignore-scripts
+npx playwright install chromium
+cd ../..
+# Nếu dùng Chromium của Playwright thay vì Chrome hệ thống:
+export PA03_CHROME=/absolute/path/to/chromium
 node scripts/build_pa03.mjs
 node scripts/verify_pa03.mjs
+node scripts/test_pa03_verifier.mjs
 ```
 
-Cài các công cụ build trong thư mục riêng nếu cần; không đưa node_modules vào Git. Để lấy đúng bundle Mermaid: `npm install --prefix /tmp/devconnect-pa3-tools --no-audit --no-fund mermaid@10.9.3`.
+Mặc định scripts tìm tools/pa03/node_modules, rồi fallback runtime Codex khi đang author trong môi trường này. Có thể đặt PA03_NODE_MODULES, PA03_MERMAID_BUNDLE, PA03_CHROME, PA03_PYTHON và PA03_PROOF_DIR. Builder từ chối renderer khác phiên bản đã pin. Verifier không phụ thuộc build-metadata.json trong /tmp để xác nhận đầu ra.
 
-## Phạm vi verification
+Mermaid dùng layered.edgeRouting=straight/lineHops=gap; ERD tương tác dùng grid.placements/curve=linear; sequence.rightAngles=true. Không biến dạng path SVG bằng hậu xử lý. Quy ước và nguồn chuẩn: docs/design/diagram-conventions.md. Nguồn MD chứa frontmatter cấu hình; viewer Markdown bên ngoài cần renderer hỗ trợ cấu hình đó. HTML là bản trực quan offline đã render để nộp.
 
-Verifier đối chiếu 9 bảng/62 cột/13 FK với model, 10 bảng/15 FK thiết kế đích, 30 operation, 12 sơ đồ, 7 ảnh, MSSV/tỷ lệ, JSON, anchor, unique DOM IDs, image decode, offline network, console và layout 1440/768/375. Có kiểm nút phóng to/đóng sơ đồ. Kết quả máy lưu `tasks/pa03-validation.json`; screenshot và SVG nội bộ nằm ở proof dir.
+## Cổng kiểm tra
 
-Sau khi sửa nội dung hoặc prototype, build lại rồi verify. Xem trực tiếp screenshot trước khi bàn giao; script pass không thay kiểm tra nội dung và bố cục bằng mắt. Nếu chỉ sửa tài liệu lịch sử ngoài bộ nộp, không cần render lại artifact không đổi.
+- Fingerprint đối chiếu canonical report, prototype, dictionary, builder và renderer version; MD phải khớp nguồn sau khi expand dictionary/figures.
+- Từng cột core so type/null/default/key; 15 FK đối chiếu parent/child/PK/cardinality/identifying, không chỉ đếm cạnh.
+- Mọi bảng và toàn bộ prose MD/HTML khớp; viewer_state và đường owner không vượt Hidden được kiểm; JSON hợp lệ.
+- SVG không trùng ID/mất marker,123 connection ở bản hiện tại không có Bézier; số đếm thực tế được ghi từ DOM. Node/marker circles vẫn giữ chuẩn ký hiệu.
+- 12 diagram × Esc/Close: SVG và focus đều trở về;6 độ rộng320/375/768/1024/1440/1920;132 case prototype kiểm sau transition;0 requestHTTP và0 console warning/error.
+- Negative runner tạo workspace tạm sở hữu riêng, chạy baseline rồi6 lỗi cố ý; chỉ đạt nếu lỗi bị bắt đúng nguyên nhân, khôi phục mỗi fixture trong finally. Không đụng bản nộp thật.
 
-Đây là kiểm tra artifact Design Report, không phải bằng chứng các API nghiệp vụ, PostgreSQL/Compose hoặc hiệu năng của ứng dụng đã được triển khai/đạt NFR.
+Kết quả trong tasks/pa03-validation.json và tasks/pa03-mutation-validation.json. Proof nội bộ mặc định /tmp/devconnect-pa03-proof. Script PASS không thay cho xem toàn bộ sơ đồ bằng mắt; sau sửa nguồn/prototype/builder phải build lại rồi verify, xem screenshot và một số trang in.
+
+CI kiểm bản đã commit trước, sau đó build/verify lại từ nguồn bằng Chromium riêng và chạy negative tests. Font/browser có thể làm byte SVG/PNG khác giữa máy; CI kiểm provenance/nội dung/semantics/layout, không giả định pixel byte-identical xuyên hệ điều hành. Backend CI có PostgreSQL15 thật và probe200/503; frontend CI lint/typecheck/production build từ npm ci.
+
+Đây là kiểm tra Design Report và các sửa scaffold cụ thể; không chứng minh29 API nghiệp vụ còn lại đã triển khai, có đủ test nghiệp vụ, hoặc đã đạt tải/backup/browser matrix của PA04.

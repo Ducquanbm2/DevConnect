@@ -486,26 +486,13 @@ Mười ba FK core đều khai báo CASCADE khi xóa vật lý: articles.author_
 ```mermaid
 ---
 config:
-  layout: grid
+  layout: layered
   layered:
     edgeRouting: straight
     lineHops: gap
   sequence:
     rightAngles: true
   look: classic
-  grid:
-    curve: linear
-    lineHops: gap
-    rowGap: 100
-    columnGap: 180
-    placements:
-      root_start: { row: 1, column: 1 }
-      Draft: { row: 2, column: 1 }
-      Published: { row: 2, column: 2 }
-      DraftHidden: { row: 3, column: 1 }
-      Hidden: { row: 3, column: 2 }
-      Deleted: { row: 4, column: 2 }
-      root_end: { row: 5, column: 2 }
   flowchart:
     curve: linear
 ---

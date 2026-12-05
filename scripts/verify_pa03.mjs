@@ -4,98 +4,113 @@ import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import { validateDictionary, validateDesign } from './pa03_assertions.mjs';
+import { checkPrototype, checkDialogs, checkContentParity } from './pa03_browser_checks.mjs';
+import {sourceFingerprint} from './pa03_source.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const runtime = process.env.PA03_NODE_MODULES || '/home/tran-nhat-truong/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules';
+const localRuntime=path.join(root,'tools/pa03/node_modules');
+const runtime = process.env.PA03_NODE_MODULES || await fs.access(localRuntime).then(()=>localRuntime,()=>'/home/tran-nhat-truong/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules');
 const requireRuntime = createRequire(path.join(runtime, '_pa03_loader.cjs'));
 const { chromium } = requireRuntime('playwright');
+const { marked } = await import(pathToFileURL(requireRuntime.resolve('marked')).href);
 const sharp = requireRuntime('sharp');
 const stem = '24120218_24120486_24120245_24120205';
 const out = path.join(root, 'submissions/PA03');
 const proof = process.env.PA03_PROOF_DIR || '/tmp/devconnect-pa03-proof';
+await fs.mkdir(proof, {recursive:true});
 const md = await fs.readFile(path.join(out, `${stem}.md`), 'utf8');
 const html = await fs.readFile(path.join(out, `${stem}.html`), 'utf8');
-const metadata = JSON.parse(await fs.readFile(path.join(proof, 'build-metadata.json'), 'utf8'));
-const schema = JSON.parse(execFileSync(process.env.PA03_PYTHON || 'python3', [path.join(root, 'scripts/pa03_schema.py')], { encoding: 'utf8' }));
+const schema = JSON.parse(execFileSync(process.env.PA03_PYTHON || 'python3', [path.join(root, 'scripts/pa03_schema.py')], {encoding:'utf8'}));
+const fingerprint=await sourceFingerprint(root,schema.markdown);
+for(const value of [md,html]) assert(value.includes(`<!-- PA03_SOURCE_SHA256:${fingerprint} -->`),'Artifact/source provenance mismatch; rebuild the submission');
 assert.deepEqual((await fs.readdir(out)).sort(), [`${stem}.html`, `${stem}.md`]);
-assert.equal(md.match(/```/g).length % 2, 0);
+assert.equal((md.match(/```/g) || []).length % 2, 0);
 assert(!/<!-- (DATA_DICTIONARY|UI_FIGURES) -->|<MSSV\d|\bTODO\b|\bTBD\b|chờ duyệt|bản nháp kỹ thuật/i.test(md));
 for (const match of md.matchAll(/```json\n([\s\S]*?)\n```/g)) JSON.parse(match[1]);
-assert.equal(schema.core_table_count, 9); assert.equal(schema.core_column_count, 62); assert.equal(schema.core_fk_count, 13);
-for (const table of schema.tables) {
-  const section = md.split(new RegExp(`### 4\\.2\\.\\d+\\. Bảng ${table.name}\\n`))[1]?.split('\n### ')[0];
-  assert(section, `Missing table ${table.name}`);
-  for (const column of table.columns) assert(section.includes(`| \`${column.name}\` | ${column.type} |`), `${table.name}.${column.name}`);
-}
-assert.equal((md.match(/^### 4\.2\.\d+\. Bảng /gm) || []).length, 10);
-const er = [...md.matchAll(/```mermaid\nerDiagram\n([\s\S]*?)\n```/g)].map(m => m[1]).join('\n');
-assert.equal((er.match(/^\s+\w+\s+[|o}{-]+\s+\w+\s*:/gm) || []).length, 15);
-const apiSection = md.split('### 6.2. Danh mục endpoint')[1].split('### 6.3.')[0];
-const operations = [...apiSection.matchAll(/^\| ([A-Z]{1,2}\d{2}) \| (GET|POST|PUT|PATCH|DELETE) /gm)].map(m => m[1]);
+validateDictionary(md, schema);
+const design = validateDesign(md, schema);
+const canonical=(await fs.readFile(path.join(root,'docs/PA03-DesignReport.md'),'utf8')).replace('<!-- DATA_DICTIONARY -->',schema.markdown).replace('<!-- UI_FIGURES -->','');
+const normalized=value=>value.replace(/^<!-- PA03_SOURCE_SHA256:[a-f0-9]+ -->\n/,'').replace(/<figure class="ui-figure[^\"]*">[\s\S]*?<\/figure>/g,'').replace(/\n{3,}/g,'\n\n').trim();
+assert.equal(normalized(md),normalized(canonical),'Submission Markdown differs from canonical report');
+const targetTables = (md.match(/^### 4\.2\.\d+\. Bảng /gm) || []).length;
+assert.equal(targetTables, 10);
+const api = md.split('### 6.2. Danh mục endpoint')[1].split('### 6.3.')[0];
+const operations = [...api.matchAll(/^\| ([A-Z]{1,2}\d{2}) \| (GET|POST|PUT|PATCH|DELETE) /gm)].map(m => m[1]);
 assert.equal(operations.length, 30); assert.equal(new Set(operations).size, 30);
-for (let i = 1; i <= 11; i++) assert(md.includes(`US-${String(i).padStart(2, '0')}`));
-for (let i = 1; i <= 10; i++) assert(md.includes(`BR-${String(i).padStart(2, '0')}`));
-for (let i = 1; i <= 12; i++) assert(md.includes(`NFR-${String(i).padStart(2, '0')}`));
+for (const [prefix, total] of [['US',11],['BR',10],['NFR',12]]) {
+  for (let i=1;i<=total;i++) assert(md.includes(`${prefix}-${String(i).padStart(2,'0')}`));
+}
 assert.equal((md.match(/\| 25% \|/g) || []).length, 4);
-assert.equal(metadata.diagrams.length, 12); assert.equal(metadata.uiFigures, 7);
 assert(!/<script\b[^>]*\bsrc\s*=|<link\b[^>]*href=/i.test(html), 'External runtime dependency');
-
-const browser = await chromium.launch({ executablePath: process.env.PA03_CHROME || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await chromium.launch({executablePath:process.env.PA03_CHROME || '/usr/bin/google-chrome', headless:true, args:['--no-sandbox','--disable-dev-shm-usage']});
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1050 } });
+  const context = await browser.newContext({viewport:{width:1440,height:1050}});
   await context.setOffline(true);
+  const errors=[], requests=[];
+  context.on('page', tab => {
+    tab.on('pageerror', e => errors.push(e.message));
+    tab.on('console', m => {if (['warning','error'].includes(m.type())) errors.push(m.text());});
+    tab.on('request', r => {if (/^https?:/.test(r.url())) requests.push(r.url());});
+  });
   const page = await context.newPage();
-  const errors = [], requests = [];
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('request', r => { if (/^https?:/.test(r.url())) requests.push(r.url()); });
-  await page.goto(pathToFileURL(path.join(out, `${stem}.html`)).href);
-  await page.locator('main img').last().waitFor({ state: 'visible' });
-  const inspect = await page.evaluate(() => ({
-    brokenLinks: [...document.querySelectorAll('a[href^="#"]')].map(a => a.getAttribute('href').slice(1)).filter(id => !document.getElementById(id)),
-    brokenImages: [...document.images].filter(img => !img.complete || img.naturalWidth === 0).map(img => img.alt),
-    images: document.images.length,
-    diagrams: document.querySelectorAll('main .diagram svg').length,
-    overflow: document.documentElement.scrollWidth - window.innerWidth,
-    ids: [...document.querySelectorAll('[id]')].map(e => e.id),
-  }));
-  assert.deepEqual(inspect.brokenLinks, []); assert.deepEqual(inspect.brokenImages, []);
-  assert.equal(inspect.images, 7); assert.equal(inspect.diagrams, 12); assert(inspect.overflow <= 1);
-  assert.equal(inspect.ids.length, new Set(inspect.ids).size, 'Duplicate DOM IDs');
-  assert.deepEqual(errors, []); assert.deepEqual(requests, []);
-  await page.screenshot({ path: path.join(proof, 'report-desktop-cover.png') });
-  for (const [id, label] of [['3-thiet-ke-kien-truc','architecture'],['4-thiet-ke-du-lieu','data'],['4-2-1-bang-users','dictionary'],['5-4-minh-hoa-prototype','ui'],['6-2-danh-muc-endpoint','api']]) {
-    await page.locator(`[id="${id}"]`).scrollIntoViewIfNeeded();
-    await page.screenshot({ path: path.join(proof, `report-desktop-${label}.png`) });
+  await page.goto(pathToFileURL(path.join(out,`${stem}.html`)).href);
+  await page.locator('main img').last().waitFor({state:'visible'});
+  const tableCount = await checkContentParity(page, marked.parse(md,{gfm:true,breaks:false}));
+  const inspect = await page.evaluate(() => {
+    const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
+    const curves=[], markerFailures=[];
+    let connections=0;
+    for (const svg of document.querySelectorAll('main .diagram svg')) {
+      for (const el of svg.querySelectorAll('path,line,polyline')) {
+        if (el.closest('defs')) continue;
+        const cls=el.getAttribute('class') || '';
+        const connection=el.hasAttribute('marker-end') || el.hasAttribute('marker-start') || /relationshipLine|flowchart-link|relation|transition|messageLine/.test(cls);
+        if (!connection) continue;
+        connections++;
+        if (/[CQSTA]/i.test(el.getAttribute('d') || '')) curves.push({diagram:svg.id,cls,d:el.getAttribute('d')});
+        for (const key of ['marker-start','marker-end']) {
+          const ref=el.getAttribute(key)?.match(/url\(#([^)]*)\)/)?.[1];
+          if (ref && !document.getElementById(ref)) markerFailures.push(ref);
+        }
+      }
+    }
+    return {
+      brokenLinks:[...document.querySelectorAll('a[href^="#"]')].map(a=>a.getAttribute('href').slice(1)).filter(id=>!document.getElementById(id)),
+      brokenImages:[...document.images].filter(i=>!i.complete || !i.naturalWidth).map(i=>i.alt),
+      images:document.images.length, diagrams:document.querySelectorAll('main .diagram svg').length,
+      duplicateIds:ids.length-new Set(ids).size, connections, curves, markerFailures,
+    };
+  });
+  assert.deepEqual(inspect.brokenLinks,[]); assert.deepEqual(inspect.brokenImages,[]);
+  assert.equal(inspect.images,7); assert.equal(inspect.diagrams,design.diagrams.length);
+  assert.equal(inspect.duplicateIds,0); assert(inspect.connections>0);
+  assert.deepEqual(inspect.curves,[],'Connection paths must be straight/orthogonal');
+  assert.deepEqual(inspect.markerFailures,[]);
+  const widths=[320,375,768,1024,1440,1920];
+  for (const width of widths) {
+    await page.setViewportSize({width,height:1050});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`Report overflow ${width}`);
+    if ([375,768,1440].includes(width)) {
+      await page.evaluate(()=>scrollTo(0,0));
+      await page.screenshot({path:path.join(proof,`report-${width}-cover.png`)});
+    }
   }
-  await page.locator('[data-diagram]').first().click();
-  assert(await page.locator('dialog').isVisible());
-  assert.equal(await page.locator('dialog svg').count(), 1);
-  await page.locator('dialog button').click();
-  assert(!(await page.locator('dialog').isVisible()));
-  for (const width of [768, 375]) {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.evaluate(() => window.scrollTo(0,0));
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `Body overflows at ${width}`);
-    await page.screenshot({ path: path.join(proof, `report-${width}-cover.png`) });
-    await page.locator('[id="4-2-1-bang-users"]').scrollIntoViewIfNeeded();
-    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-    await page.screenshot({ path: path.join(proof, `report-${width}-dictionary.png`) });
-  }
-  await page.setViewportSize({ width: 1440, height: 1050 });
-  const diagramImages=[];
-  for (let i=0;i<12;i++) {
+  await page.setViewportSize({width:1440,height:1050});
+  const dialogChecks=await checkDialogs(page,design.diagrams.length);
+  const prototypeCases=await checkPrototype(context,pathToFileURL(path.join(root,'docs/design/D08-ui-prototype.html')).href,proof);
+  assert.equal(prototypeCases.length,132);
+  await fs.writeFile(path.join(proof,'prototype-results.json'),JSON.stringify(prototypeCases,null,2));
+  const thumbnails=[];
+  for (let i=0;i<design.diagrams.length;i++) {
     const p=path.join(proof,`diagram-proof-${i+1}.png`);
     await page.locator('main .diagram').nth(i).screenshot({path:p,animations:'disabled'});
-    diagramImages.push(p);
+    const input=await sharp(await fs.readFile(p)).resize({width:640,height:440,fit:'contain',background:'#fff'}).png().toBuffer();
+    thumbnails.push({input,left:(i%3)*660,top:Math.floor(i/3)*460});
   }
-  const thumbs=[];
-  for(let i=0;i<diagramImages.length;i++) {
-    const thumbnail=await sharp(await fs.readFile(diagramImages[i])).resize({width:640,height:400,fit:'contain',background:'#ffffff'}).png().toBuffer();
-    thumbs.push({input:thumbnail,left:(i%3)*660,top:Math.floor(i/3)*420});
-  }
-  await sharp({create:{width:1980,height:1680,channels:3,background:'#dce5ee'}}).composite(thumbs).png().toFile(path.join(proof,'diagram-contact-sheet.png'));
-  const result={status:'PASS',templateSections:5,members:4,contributionTotalPercent:100,coreTables:9,coreColumns:62,coreForeignKeys:13,targetTables:10,targetForeignKeys:15,operations:30,diagrams:12,uiFigures:7,offlineHttpRequests:requests,consoleErrors:errors,responsiveWidths:[1440,768,375],diagramZoom:'PASS',relativeAnchors:'PASS',imageDecode:'PASS'};
+  await sharp({create:{width:1980,height:1840,channels:3,background:'#dce5ee'}}).composite(thumbnails).png().toFile(path.join(proof,'diagram-contact-sheet.png'));
+  assert.deepEqual(errors,[]); assert.deepEqual(requests,[]);
+  const result={status:'PASS',browser:browser.version(),coreTables:schema.tables.length,coreColumns:schema.tables.reduce((n,t)=>n+t.columns.length,0),coreForeignKeys:schema.tables.reduce((n,t)=>n+t.columns.filter(c=>c.fk).length,0),targetTables,targetForeignKeys:design.relations.length,operations:operations.length,diagrams:inspect.diagrams,uiFigures:inspect.images,matchingTables:tableCount,connections:inspect.connections,connectionCurves:inspect.curves.length,dialogChecks,prototypeRenderCases:prototypeCases.length,prototypeOverflowCases:prototypeCases.filter(c=>c.scroll>c.client+1).length,responsiveWidths:widths,offlineHttpRequests:requests,consoleErrors:errors,dictionaryAttributes:'PASS',erSemantics:'PASS',hiddenLifecycle:'PASS',viewerStateContract:'PASS'};
   await fs.writeFile(path.join(root,'tasks/pa03-validation.json'),JSON.stringify(result,null,2)+'\n');
   console.log(JSON.stringify(result,null,2));
-} finally { await browser.close(); }
+} finally {await browser.close();}
