@@ -22,8 +22,8 @@
 - [x] T5: Config/JWT tests RED→GREEN.
 - [x] T6: Readiness service/timeout/200–503.
 - [x] T7: Frontend lint/lock/typecheck/build.
-- [ ] T8: Renderer12 sơ đồ thẳng/vuông góc.
-- [ ] T9: Verifier và4 mutation đều bị phát hiện.
-- [ ] T10: CI backend/DB/frontend/artifact.
-- [ ] T11: Build2 file và review resolution.
-- [ ] T12: Push/PR/squash merge develop, xác minh remote.
+- [x] T8: Renderer 12 sơ đồ thẳng/vuông góc; kiểm 123 đường nối, 0 đường cong.
+- [x] T9: Verifier đạt; 6 mutation cố ý đều bị phát hiện.
+- [x] T10: CI backend/DB/frontend/artifact đều xanh.
+- [x] T11: Build 2 file và review ở độ phân giải đọc được.
+- [x] T12: Push/PR/squash merge develop; xác minh origin/develop.
