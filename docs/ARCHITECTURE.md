@@ -39,8 +39,6 @@ Browser không được truy cập PostgreSQL hoặc Uploads Volume trực tiế
 
 | Thành phần | Trách nhiệm dự kiến | Công nghệ dự kiến |
 |---|---|---|
-| Thành phần | Trách nhiệm | Công nghệ / nguyên tắc |
-|---|---|---|
 | Browser | Hiển thị UI, gửi thao tác của người dùng | Không chứa business rule tin cậy |
 | Frontend Web | Route, component, form, trạng thái UI, gọi API | Next.js 16, React 19, TypeScript, TailwindCSS |
 | Reverse proxy | Routing `/` và `/api`, header, giới hạn truy cập ở Demo/Release | Nginx |
@@ -74,7 +72,7 @@ frontend/
     ├── features/        # auth, articles, search, series, interactions, admin
     ├── lib/             # API client, auth client, sanitizer/render helper
     ├── types/           # kiểu dữ liệu và API contract phía client
-    └── public/          # asset tĩnh không nhạy cảm
+frontend/public/         # asset tĩnh không nhạy cảm, ngoài src/
 ```
 
 Mỗi `feature` có thể chứa view, form, query hook và mapper riêng; việc gọi API vẫn đi qua `lib/api`. Frontend chỉ quản lý trạng thái hiển thị và gửi trạng thái người dùng, không quyết định quyền truy cập.

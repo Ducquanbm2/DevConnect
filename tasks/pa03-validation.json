@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "templateSections": 5,
+  "members": 4,
+  "contributionTotalPercent": 100,
+  "coreTables": 9,
+  "coreColumns": 62,
+  "coreForeignKeys": 13,
+  "targetTables": 10,
+  "targetForeignKeys": 15,
+  "operations": 30,
+  "diagrams": 12,
+  "uiFigures": 7,
+  "offlineHttpRequests": [],
+  "consoleErrors": [],
+  "responsiveWidths": [
+    1440,
+    768,
+    375
+  ],
+  "diagramZoom": "PASS",
+  "relativeAnchors": "PASS",
+  "imageDecode": "PASS"
+}

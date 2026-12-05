@@ -311,7 +311,7 @@ flowchart LR
 | **Điều kiện tiên quyết** | JWT hợp lệ; bài có thể truy cập. |
 | **Kết quả** | Lựa chọn vote duy nhất của người dùng và điểm bài được cập nhật nhất quán. |
 | **Kịch bản chính** | 1. Người dùng chọn Upvote hoặc Downvote.<br>2. Backend xác thực và khóa/đọc vote hiện tại.<br>3. Nếu chưa có vote, hệ thống tạo lựa chọn mới.<br>4. Nếu đã có lựa chọn khác, hệ thống cập nhật lựa chọn.<br>5. API trả lựa chọn hiện tại và điểm mới; giao diện cập nhật. |
-| **Kịch bản phụ** | A1. Chọn lại cùng lựa chọn: hệ thống hủy vote theo quy ước UI.<br>A2. Hai request đồng thời: unique constraint bảo đảm chỉ một bản ghi; giao dịch xử lý xung đột.<br>A3. Bài đã bị ẩn/xóa: từ chối thao tác. |
+| **Kịch bản phụ** | A1. Chọn lại cùng lựa chọn: UI gửi value=0 để hủy; gửi lại cùng payload +1/-1 do retry giữ nguyên trạng thái, không tự hủy theo ADR-0001.<br>A2. Hai request đồng thời: unique constraint bảo đảm chỉ một bản ghi; giao dịch xử lý xung đột.<br>A3. Bài đã bị ẩn/xóa: từ chối thao tác. |
 | **Ràng buộc phi chức năng** | NFR-04, NFR-06, NFR-11 |
 
 ### 4.2.5. UC-05 Bình luận và trả lời
@@ -325,7 +325,7 @@ flowchart LR
 | **Điều kiện tiên quyết** | JWT hợp lệ; bài Published và không bị ẩn. |
 | **Kết quả** | Bình luận hợp lệ được lưu và hiển thị đúng cấp; thao tác xóa chỉ ảnh hưởng dữ liệu được phép. |
 | **Kịch bản chính** | 1. Người dùng nhập nội dung và gửi.<br>2. Backend trim, kiểm tra độ dài và bài đích.<br>3. Hệ thống lưu bình luận gốc hoặc câu trả lời có `parent_id` trỏ đến bình luận gốc.<br>4. API trả bình luận cùng tác giả và thời gian.<br>5. Giao diện chèn bình luận đúng vị trí. |
-| **Kịch bản phụ** | A1. Nội dung rỗng/quá dài: trả 422 và giữ nội dung trên giao diện.<br>A2. Trả lời một reply: từ chối vì vượt hai cấp.<br>A3. Xóa bình luận: chỉ tác giả bình luận được phép; nếu có reply, hiển thị trạng thái đã xóa hoặc xử lý theo chính sách dữ liệu đã chốt. |
+| **Kịch bản phụ** | A1. Nội dung rỗng/quá dài: trả 422 và giữ nội dung trên giao diện.<br>A2. Trả lời một reply: từ chối vì vượt hai cấp.<br>A3. Xóa bình luận: tác giả bình luận hoặc Admin kiểm duyệt được phép; luôn logical delete, che nội dung/tác giả bằng nhãn đã xóa, giữ các reply và không nhận reply mới theo ADR-0001. |
 | **Ràng buộc phi chức năng** | NFR-04, NFR-05, NFR-06, NFR-09 |
 
 ### 4.2.6. UC-06 Soạn thảo Markdown và upload ảnh

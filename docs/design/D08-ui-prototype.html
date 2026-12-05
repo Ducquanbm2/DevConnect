@@ -1,0 +1,1366 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevConnect — D08 Interactive UI Prototype (US-01…US-11)</title>
+  <style>
+    :root {
+      --white: #ffffff;
+      --canvas: #f7fbfe;
+      --navy-950: #0b1f3a;
+      --navy-900: #0f2948;
+      --blue-700: #0878b5;
+      --blue-600: #0b8acb;
+      --blue-500: #19a8e8;
+      --blue-100: #e5f6fd;
+      --blue-50: #f1fafe;
+      --ink: #102033;
+      --text-sub: #374151;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --bg-subtle: #f1f7fa;
+      --input-bg: #f8fcfe;
+      --success-600: #16835b;
+      --success-100: #dcfce7;
+      --warn-700: #c66715;
+      --warn-100: #fef3c7;
+      --danger-700: #b73737;
+      --danger-100: #fee2e2;
+      --shadow-card: 0 1px 3px rgba(15, 41, 72, 0.10);
+      --focus-ring: 0 0 0 3px rgba(11, 138, 203, 0.28);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #e6eef5;
+      color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* Top Design Inspector Toolbar */
+    .inspector {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--navy-950);
+      color: #fff;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+    }
+    .inspector-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .inspector-badge {
+      background: var(--blue-600);
+      color: #fff;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .inspector-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.08);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .ctrl-group label { color: #cbd5e1; font-weight: 600; }
+    .ctrl-group select {
+      background: #132d52;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .seg-btn {
+      background: transparent;
+      color: #cbd5e1;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .seg-btn.active {
+      background: var(--blue-600);
+      color: #fff;
+    }
+
+    /* Viewport Stage */
+    .stage-wrap {
+      padding: 20px 12px 48px;
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+    .viewport {
+      background: var(--canvas);
+      border: 1px solid #bfd0df;
+      border-radius: 14px;
+      box-shadow: 0 18px 48px rgba(15, 41, 72, 0.16);
+      overflow-x: hidden;
+      min-height: 780px;
+      transition: width 0.18s ease;
+    }
+    .vp-1440 { width: 1440px; max-width: 100%; }
+    .vp-768  { width: 768px; }
+    .vp-375  { width: 375px; }
+
+    /* Global App Header */
+    .app-header {
+      height: 64px;
+      background: var(--white);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 40px;
+      gap: 16px;
+    }
+    .vp-768 .app-header { padding: 0 24px; height: 60px; }
+    .vp-375 .app-header { padding: 0 16px; height: 56px; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 19px;
+      color: var(--navy-900);
+      background: none;
+      border: 0;
+      padding: 0;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--blue-600);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .header-nav {
+      display: flex;
+      gap: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .header-nav button {
+      background: none;
+      border: 0;
+      color: inherit;
+      padding: 6px 2px;
+      font-weight: 600;
+    }
+    .header-nav button.active { color: var(--blue-700); border-bottom: 2px solid var(--blue-600); }
+    .header-search {
+      flex: 1;
+      max-width: 380px;
+      display: flex;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-search input {
+      border: 0;
+      background: transparent;
+      width: 100%;
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+    }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .vp-768 .header-nav { display: none; }
+    .vp-375 .header-nav, .vp-375 .header-search, .vp-375 .hide-mobile { display: none; }
+    .mobile-only { display: none; }
+    .vp-375 .mobile-only, .vp-768 .tablet-drawer-btn { display: inline-flex; }
+
+    /* Container & Grid */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 80px 56px;
+    }
+    .vp-768 .container { padding: 24px 32px 44px; }
+    .vp-375 .container { padding: 18px 16px 68px; }
+
+    /* Common UI Primitives */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--navy-900);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .vp-375 .btn { min-height: 44px; }
+    .btn-primary { background: var(--blue-600); border-color: var(--blue-600); color: #fff; }
+    .btn-primary:hover { background: var(--blue-700); }
+    .btn-danger { background: var(--danger-700); border-color: var(--danger-700); color: #fff; }
+    .btn-ghost { background: var(--blue-50); border-color: #bae6fd; color: var(--blue-700); }
+    .btn-sm { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+    .btn[disabled] { opacity: 0.6; cursor: not-allowed; }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+    .vp-375 .card { padding: 16px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-tag { background: var(--blue-100); color: var(--blue-700); }
+    .badge-pub { background: var(--success-100); color: var(--success-600); }
+    .badge-draft { background: var(--warn-100); color: var(--warn-700); }
+    .badge-hidden { background: var(--danger-100); color: var(--danger-700); }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .vp-375 .chips-scroll {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .chip.active {
+      background: var(--blue-100);
+      border-color: var(--blue-600);
+      color: var(--blue-700);
+    }
+
+    /* Typography */
+    h1 { font-size: 32px; line-height: 1.22; color: var(--navy-900); margin: 0 0 12px; }
+    h2 { font-size: 22px; line-height: 1.3; color: var(--navy-900); margin: 0 0 14px; }
+    h3 { font-size: 17px; line-height: 1.4; color: var(--navy-900); margin: 0 0 8px; }
+    .vp-375 h1 { font-size: 24px; }
+    .vp-375 h2 { font-size: 19px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .small { font-size: 12px; color: var(--muted); }
+
+    /* Layouts */
+    .grid-8-4 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 24px; }
+    .vp-768 .grid-8-4, .vp-375 .grid-8-4 { grid-template-columns: 1fr; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .vp-375 .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .vp-768 .grid-3 { grid-template-columns: 1fr 1fr; }
+    .vp-375 .grid-3 { grid-template-columns: 1fr; }
+
+    /* Workspace with Sidebar (Dashboard / Admin) */
+    .workspace { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 700px; }
+    .vp-768 .workspace, .vp-375 .workspace { grid-template-columns: 1fr; }
+    .sidebar {
+      background: var(--white);
+      border-right: 1px solid var(--border-light);
+      padding: 24px 16px;
+    }
+    .vp-768 .sidebar, .vp-375 .sidebar {
+      border-right: 0;
+      border-bottom: 1px solid var(--border-light);
+      padding: 12px 16px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      align-items: center;
+    }
+    .side-heading {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 10px 10px;
+    }
+    .vp-768 .side-heading, .vp-375 .side-heading { margin: 0 6px 0 0; white-space: nowrap; }
+    .side-item {
+      display: flex;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .vp-768 .side-item, .vp-375 .side-item { width: auto; white-space: nowrap; margin-bottom: 0; }
+    .side-item.active { background: var(--blue-100); color: var(--blue-700); }
+    .work-main { padding: 28px 36px 48px; }
+    .vp-768 .work-main { padding: 20px 24px 40px; }
+    .vp-375 .work-main { padding: 16px 16px 68px; }
+
+    /* Forms */
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy-900);
+      margin-bottom: 6px;
+    }
+    .input, .textarea, .select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--ink);
+      font-size: 14px;
+    }
+    .input.err, .textarea.err { border-color: var(--danger-700); background: #fffafb; }
+    .err-msg { color: var(--danger-700); font-size: 12px; font-weight: 600; margin-top: 5px; }
+
+    /* Code block: independent horizontal scroll per NFR-08 */
+    pre.code-block {
+      background: var(--navy-950);
+      color: #e2f1ff;
+      padding: 16px;
+      border-radius: 10px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-x: auto;
+      max-width: 100%;
+      margin: 16px 0;
+    }
+
+    /* Tables & Mobile Card Adaptation */
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th {
+      text-align: left;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .data-table td {
+      padding: 14px 12px;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 14px;
+      vertical-align: middle;
+    }
+    .mobile-cards { display: none; }
+    .vp-375 .data-table { display: none; }
+    .vp-375 .mobile-cards { display: grid; gap: 12px; }
+
+    /* Editor Split vs Tabs */
+    .editor-panes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--white);
+      min-height: 360px;
+    }
+    .vp-768 .editor-panes, .vp-375 .editor-panes { grid-template-columns: 1fr; }
+    .vp-768 .editor-preview-pane.hidden-tab, .vp-375 .editor-preview-pane.hidden-tab,
+    .vp-768 .editor-write-pane.hidden-tab, .vp-375 .editor-write-pane.hidden-tab { display: none; }
+    .editor-tabs { display: none; gap: 6px; margin-bottom: 10px; }
+    .vp-768 .editor-tabs, .vp-375 .editor-tabs { display: flex; }
+
+    /* Alerts, Empty, Skeletons */
+    .alert {
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .alert-err { background: var(--danger-100); color: var(--danger-700); border: 1px solid #fca5a5; }
+    .alert-warn { background: var(--warn-100); color: var(--warn-700); border: 1px solid #fcd34d; }
+    .alert-info { background: var(--blue-50); color: var(--blue-700); border: 1px solid #bae6fd; }
+
+    .empty-box {
+      text-align: center;
+      padding: 44px 20px;
+      background: var(--white);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+    .skel {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: pulse 1.4s infinite;
+      border-radius: 8px;
+    }
+    @keyframes pulse { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .sticky-mobile-bar {
+      display: none;
+    }
+    .vp-375 .sticky-mobile-bar {
+      display: flex;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--white);
+      border-top: 1px solid var(--border);
+      position: sticky;
+      bottom: 0;
+    }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--blue-100);
+      color: var(--blue-700);
+      font-weight: 800;
+      font-size: 12px;
+      display: inline-grid;
+      place-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="inspector" role="region" aria-label="Thanh công cụ kiểm tra thiết kế D08">
+    <div class="inspector-title">
+      <span class="inspector-badge">PA03 · D08</span>
+      <span>DevConnect UI &amp; Flow Prototype (Trần Lê Đức Việt · 24120245)</span>
+    </div>
+    <div class="inspector-controls">
+      <div class="ctrl-group">
+        <label for="screenSelect">Màn hình:</label>
+        <select id="screenSelect">
+          <option value="home">UI-01 · Trang chủ (/)</option>
+          <option value="search">UI-02 · Tìm kiếm &amp; Lọc Tag (/search)</option>
+          <option value="article">UI-03 · Chi tiết bài &amp; Tương tác (/articles/[slug])</option>
+          <option value="auth">UI-04/05 · Đăng nhập &amp; Đăng ký (/login, /register)</option>
+          <option value="profile">UI-07/08 · Hồ sơ &amp; Bài đã lưu (/me, /me/bookmarks)</option>
+          <option value="dashboard">UI-09 · Dashboard Tác giả (/dashboard/articles)</option>
+          <option value="editor">UI-10 · ByteMD Markdown Editor (/editor/[id])</option>
+          <option value="series">UI-11/12/13 · Quản lý &amp; Chi tiết Series</option>
+          <option value="adminArticles">UI-14 · Admin Kiểm duyệt bài (/admin/articles)</option>
+          <option value="adminTags">UI-15 · Admin Quản lý Tag (/admin/tags)</option>
+          <option value="system">UI-16 · Trạng thái hệ thống (401/403/404/500/Offline)</option>
+        </select>
+      </div>
+      <div class="ctrl-group" role="group" aria-label="Kích thước Responsive">
+        <span>Khung nhìn:</span>
+        <button type="button" class="seg-btn active" data-vp="1440">1440px</button>
+        <button type="button" class="seg-btn" data-vp="768">768px</button>
+        <button type="button" class="seg-btn" data-vp="375">375px</button>
+      </div>
+      <div class="ctrl-group" role="group" aria-label="Trạng thái giao diện">
+        <span>Trạng thái:</span>
+        <button type="button" class="seg-btn active" data-st="default">Default</button>
+        <button type="button" class="seg-btn" data-st="loading">Loading</button>
+        <button type="button" class="seg-btn" data-st="empty">Empty</button>
+        <button type="button" class="seg-btn" data-st="error">Error</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="viewport" class="viewport vp-1440"></div>
+  </div>
+
+  <script>
+    const state = {
+      screen: 'home',
+      vp: '1440',
+      st: 'default',
+      editorTab: 'write',
+      authMode: 'login'
+    };
+
+    function setScreen(s) {
+      state.screen = s;
+      document.getElementById('screenSelect').value = s;
+      render();
+    }
+
+    function header(active, isAdmin = false, isGuest = false) {
+      return `
+        <header class="app-header">
+          <button type="button" class="brand" onclick="setScreen('home')">
+            <span class="brand-mark">&lt;/&gt;</span>
+            <span>DevConnect</span>
+            ${isAdmin ? '<span class="badge badge-hidden">ADMIN</span>' : ''}
+          </button>
+          <nav class="header-nav" aria-label="Điều hướng chính">
+            <button type="button" class="${active==='home'?'active':''}" onclick="setScreen('home')">Khám phá</button>
+            <button type="button" class="${active==='search'?'active':''}" onclick="setScreen('search')">Tìm kiếm &amp; Tag</button>
+            <button type="button" class="${active==='series'?'active':''}" onclick="setScreen('series')">Chuỗi bài</button>
+            <button type="button" class="${active==='dashboard'?'active':''}" onclick="setScreen('dashboard')">Bài viết của tôi</button>
+          </nav>
+          <div class="header-search">
+            <span aria-hidden="true">⌕</span>
+            <input type="search" aria-label="Tìm bài viết theo tiêu đề" placeholder="Tìm bài viết theo tiêu đề..." value="${active==='search'?'FastAPI':''}">
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn btn-sm mobile-only" aria-label="Mở tìm kiếm" onclick="setScreen('search')">⌕</button>
+            ${isGuest
+              ? `<button type="button" class="btn btn-sm" onclick="setScreen('auth')">Đăng nhập</button>
+                 <button type="button" class="btn btn-sm btn-primary hide-mobile" onclick="setScreen('auth')">Đăng ký</button>`
+              : `<button type="button" class="btn btn-sm btn-ghost hide-mobile" onclick="setScreen('editor')">✎ Viết bài</button>
+                 <button type="button" class="avatar" aria-label="Hồ sơ cá nhân" onclick="setScreen('profile')">ĐV</button>`
+            }
+            <button type="button" class="btn btn-sm mobile-only" aria-label="Mở menu điều hướng" onclick="setScreen('dashboard')">☰</button>
+          </div>
+        </header>
+      `;
+    }
+
+    function skeletonCards(count = 3) {
+      return Array.from({ length: count }).map(() => `
+        <div class="card">
+          <div class="skel" style="height:18px;width:30%;margin-bottom:12px"></div>
+          <div class="skel" style="height:24px;width:85%;margin-bottom:10px"></div>
+          <div class="skel" style="height:16px;width:100%;margin-bottom:6px"></div>
+          <div class="skel" style="height:16px;width:68%;margin-bottom:16px"></div>
+          <div class="skel" style="height:14px;width:45%"></div>
+        </div>
+      `).join('');
+    }
+
+    function renderHome() {
+      const body = state.st === 'loading'
+        ? `<div class="grid-3">${skeletonCards(3)}</div>`
+        : state.st === 'empty'
+        ? `<div class="empty-box">
+             <h3>Chưa có bài viết xuất bản nào</h3>
+             <p class="muted">Hãy là tác giả đầu tiên chia sẻ kiến thức kỹ thuật trên DevConnect.</p>
+             <button type="button" class="btn btn-primary" onclick="setScreen('editor')">✎ Viết bài đầu tiên</button>
+           </div>`
+        : state.st === 'error'
+        ? `<div class="alert alert-err">Không thể tải danh sách bài viết công khai (Mã tra cứu: req_9f31a2). <button type="button" class="btn btn-sm" style="margin-left:8px">Thử lại</button></div>`
+        : `<div class="grid-8-4">
+             <div style="display:grid;gap:14px">
+               <article class="card">
+                 <div class="chips" style="margin-bottom:8px">
+                   <span class="badge badge-tag">FastAPI</span>
+                   <span class="badge badge-tag">Python</span>
+                 </div>
+                 <h3><a href="#article" onclick="setScreen('article');return false" style="color:inherit;text-decoration:none">Xây dựng REST API an toàn với FastAPI và SQLAlchemy 2.0</a></h3>
+                 <p class="muted" style="margin:6px 0 12px">Tách tầng Router – Service – Model, chuẩn hóa email và kiểm tra quyền sở hữu dữ liệu tại Backend.</p>
+                 <div class="small">Nguyễn Minh Anh · 04/12/2026 · 8 phút đọc · <strong>▲ +23 điểm</strong></div>
+               </article>
+               <article class="card">
+                 <div class="chips" style="margin-bottom:8px">
+                   <span class="badge badge-tag">PostgreSQL</span>
+                   <span class="badge badge-tag">Backend</span>
+                 </div>
+                 <h3>Thiết kế Unique Constraint và Transaction chống trùng dữ liệu</h3>
+                 <p class="muted" style="margin:6px 0 12px">Bảo vệ bất biến nghiệp vụ Vote, Bookmark và tên Tag chuẩn hóa ngay từ tầng cơ sở dữ liệu.</p>
+                 <div class="small">Trần Hoàng Nam · 02/12/2026 · 6 phút đọc · <strong>▲ +18 điểm</strong></div>
+               </article>
+             </div>
+             <aside class="card" style="align-self:start">
+               <h2>Series học tập nổi bật</h2>
+               <div style="border-top:1px solid var(--border-light);padding-top:12px;margin-top:8px">
+                 <strong>01 · FastAPI từ cơ bản đến triển khai</strong>
+                 <div class="small">6 bài đã xuất bản · Nguyễn Minh Anh</div>
+               </div>
+               <div style="border-top:1px solid var(--border-light);padding-top:12px;margin-top:12px">
+                 <strong>02 · Kiến trúc 3 tầng với Docker Compose</strong>
+                 <div class="small">4 bài đã xuất bản · Lê Đức Huy</div>
+               </div>
+             </aside>
+           </div>`;
+
+      return `
+        ${header('home')}
+        <main class="container">
+          <section class="card" style="background:linear-gradient(135deg,#ffffff 0%,#f1fafe 100%);margin-bottom:24px">
+            <div class="small" style="color:var(--blue-700);font-weight:800;text-transform:uppercase">Cộng đồng chia sẻ kiến thức công nghệ</div>
+            <h1 style="margin-top:6px">Học hỏi, chia sẻ và phát triển cùng DevConnect</h1>
+            <p class="muted">Đọc bài kỹ thuật với tô màu cú pháp mã nguồn, theo dõi lộ trình Series và thảo luận tập trung.</p>
+            <div style="display:flex;gap:8px;max-width:560px;flex-wrap:wrap">
+              <input class="input" style="flex:1;min-width:200px" aria-label="Từ khóa tiêu đề" placeholder="Nhập tiêu đề bài viết cần tìm...">
+              <button type="button" class="btn btn-primary" onclick="setScreen('search')">Tìm kiếm</button>
+            </div>
+          </section>
+          <div style="margin-bottom:20px">
+            <h2>Chủ đề nổi bật</h2>
+            <div class="chips chips-scroll">
+              <button type="button" class="chip active">Tất cả</button>
+              <button type="button" class="chip" onclick="setScreen('search')">Python</button>
+              <button type="button" class="chip" onclick="setScreen('search')">FastAPI</button>
+              <button type="button" class="chip" onclick="setScreen('search')">Next.js</button>
+              <button type="button" class="chip" onclick="setScreen('search')">PostgreSQL</button>
+              <button type="button" class="chip" onclick="setScreen('search')">Docker</button>
+            </div>
+          </div>
+          <h2>Bài viết mới nhất</h2>
+          ${body}
+        </main>
+      `;
+    }
+
+    function renderSearch() {
+      const content = state.st === 'loading'
+        ? `<div style="display:grid;gap:12px">${skeletonCards(3)}</div>`
+        : state.st === 'empty'
+        ? `<div class="empty-box">
+             <h3>Không tìm thấy bài viết phù hợp</h3>
+             <p class="muted">Không có bài viết công khai nào khớp từ khóa <strong>"FastAPI"</strong> và nhãn <strong>#rust</strong>.</p>
+             <button type="button" class="btn btn-primary">Xóa bộ lọc tìm kiếm</button>
+           </div>`
+        : state.st === 'error'
+        ? `<div class="alert alert-err">Tham số phân trang không hợp lệ (422 VALIDATION_ERROR: page_size tối đa 50). <button type="button" class="btn btn-sm">Về mặc định</button></div>`
+        : `<p class="small" style="margin-bottom:12px">Tìm thấy <strong>14 bài viết</strong> cho từ khóa <strong>"FastAPI"</strong> · Nhãn <strong>#fastapi</strong> · Trang 1 / 2 (10 bài/trang)</p>
+           <div style="display:grid;gap:12px">
+             <article class="card">
+               <div class="chips" style="margin-bottom:6px"><span class="badge badge-tag">FastAPI</span><span class="badge badge-tag">Python</span></div>
+               <h3>Xây dựng REST API an toàn với FastAPI và SQLAlchemy 2.0</h3>
+               <p class="muted" style="margin:4px 0 8px">Hướng dẫn tổ chức dependency xác thực JWT, kiểm tra quyền sở hữu bài viết và xử lý transaction.</p>
+               <div class="small">Nguyễn Minh Anh · 04/12/2026 · ▲ +23</div>
+             </article>
+             <article class="card">
+               <div class="chips" style="margin-bottom:6px"><span class="badge badge-tag">FastAPI</span><span class="badge badge-tag">Testing</span></div>
+               <h3>Kiểm thử tích hợp endpoint FastAPI bằng Pytest</h3>
+               <p class="muted" style="margin:4px 0 8px">Tổ chức fixture cơ sở dữ liệu kiểm thử tách biệt và kiểm chứng mã trạng thái 401/403/404/422.</p>
+               <div class="small">Trần Văn Nguyên · 01/12/2026 · ▲ +15</div>
+             </article>
+           </div>
+           <div style="display:flex;gap:8px;justify-content:center;margin-top:20px">
+             <button type="button" class="btn btn-sm" disabled>← Trang trước</button>
+             <button type="button" class="btn btn-sm btn-primary">1</button>
+             <button type="button" class="btn btn-sm">2</button>
+             <button type="button" class="btn btn-sm">Trang sau →</button>
+           </div>`;
+
+      return `
+        ${header('search')}
+        <main class="container">
+          <h1>Kết quả tìm kiếm &amp; Lọc theo nhãn</h1>
+          <div class="card" style="margin-bottom:20px">
+            <div class="grid-2">
+              <div class="field" style="margin:0">
+                <label for="qInput">Từ khóa tiêu đề (q)</label>
+                <input id="qInput" class="input" value="FastAPI">
+              </div>
+              <div class="field" style="margin:0">
+                <label for="tagFilter">Lọc theo nhãn (tag — chỉ bài công khai BR-07)</label>
+                <div style="display:flex;gap:8px">
+                  <select id="tagFilter" class="select">
+                    <option value="fastapi">FastAPI</option>
+                    <option value="">Tất cả nhãn</option>
+                    <option value="python">Python</option>
+                  </select>
+                  <button type="button" class="btn">Xóa lọc</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          ${content}
+        </main>
+      `;
+    }
+
+    function renderArticle() {
+      if (state.st === 'loading') {
+        return `${header('home')}<main class="container">${skeletonCards(2)}</main>`;
+      }
+      if (state.st === 'error') {
+        return `
+          ${header('home')}
+          <main class="container">
+            <div class="empty-box">
+              <span class="badge badge-hidden">404 · ARTICLE_NOT_FOUND</span>
+              <h2 style="margin-top:10px">Không tìm thấy bài viết</h2>
+              <p class="muted">Bài viết không tồn tại, đang ở chế độ Bản nháp của tác giả khác, đã bị ẩn kiểm duyệt hoặc đã bị xóa.</p>
+              <button type="button" class="btn btn-primary" onclick="setScreen('home')">Về trang chủ</button>
+            </div>
+          </main>`;
+      }
+
+      return `
+        ${header('home')}
+        <main class="container">
+          <div class="small" style="margin-bottom:10px">Trang chủ / Chuỗi bài: FastAPI từ cơ bản / Bài 3</div>
+          <div class="grid-8-4">
+            <article class="card" style="max-width:760px">
+              <div class="chips" style="margin-bottom:10px">
+                <span class="badge badge-tag">FastAPI</span>
+                <span class="badge badge-tag">Python</span>
+                <span class="badge badge-pub">✓ Đã xuất bản</span>
+              </div>
+              <h1>Xây dựng REST API an toàn với FastAPI</h1>
+              <div class="small" style="margin-bottom:16px">Tác giả: <strong>Nguyễn Minh Anh</strong> · Xuất bản 04/12/2026 · 8 phút đọc</div>
+
+              <div style="display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;border-top:1px solid var(--border-light);border-bottom:1px solid var(--border-light);margin-bottom:18px">
+                <button type="button" class="btn btn-sm btn-ghost" aria-pressed="true" title="Bấm lại để gửi value=0 hủy vote">▲ Upvote (+1) · Đã chọn</button>
+                <span class="btn btn-sm" style="cursor:default">Điểm: <strong>+23</strong></span>
+                <button type="button" class="btn btn-sm">▼ Downvote (-1)</button>
+                <button type="button" class="btn btn-sm btn-ghost">★ Đã lưu (saved: true)</button>
+              </div>
+
+              <h2>1. Kiểm tra quyền sở hữu tại tầng Service</h2>
+              <p>Giao diện ẩn nút Sửa/Xóa chỉ giúp gọn màn hình; mọi thao tác thay đổi bài viết bắt buộc kiểm tra <code>article.author_id == current_user.id</code> tại Service.</p>
+              <pre class="code-block"><code>def verify_article_owner(article: Article, current_user: User) -&gt; None:
+    if article.author_id != current_user.id:
+        raise AppError(status_code=403, code="FORBIDDEN", message="Không đủ quyền sở hữu bài viết.")</code></pre>
+
+              <div class="card" style="background:var(--blue-50);border-color:#bae6fd;margin:20px 0">
+                <div class="small" style="color:var(--blue-700);font-weight:800">CHUỖI BÀI HỌC · BÀI 3 / 6</div>
+                <strong>FastAPI từ cơ bản đến triển khai</strong>
+                <div class="grid-2" style="margin-top:10px">
+                  <button type="button" class="btn btn-sm">← Bài 2: Thiết kế Pydantic Schema</button>
+                  <button type="button" class="btn btn-sm btn-primary">Bài 4: Kiểm thử với Pytest →</button>
+                </div>
+              </div>
+
+              <h2>Bình luận (Tối đa 2 cấp · BR-06)</h2>
+              <div class="field">
+                <label for="cmtBox">Thêm bình luận kỹ thuật (văn bản thuần, tối đa 2.000 ký tự)</label>
+                <textarea id="cmtBox" class="textarea" rows="3" placeholder="Nhập câu hỏi hoặc góp ý chuyên môn...">Nếu truyền parent_id của reply cấp 2 thì API xử lý thế nào?</textarea>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+                  <span class="small">60 / 2.000 ký tự</span>
+                  <button type="button" class="btn btn-sm btn-primary">Gửi bình luận</button>
+                </div>
+              </div>
+
+              ${state.st === 'empty'
+                ? `<div class="empty-box" style="padding:24px"><p class="muted" style="margin:0">Chưa có bình luận nào. Hãy mở đầu cuộc thảo luận!</p></div>`
+                : `<div style="display:grid;gap:12px">
+                     <div class="card" style="padding:14px">
+                       <div class="small"><strong>Trần Bình</strong> · 2 giờ trước</div>
+                       <p style="margin:6px 0">Bài viết giải thích rất rõ lý do không viết SQL trực tiếp trong Router.</p>
+                       <div style="display:flex;gap:10px">
+                         <button type="button" class="btn btn-sm">Trả lời</button>
+                       </div>
+                       <div class="card" style="margin-top:10px;margin-left:24px;background:var(--canvas);padding:12px">
+                         <div class="small"><strong>Nguyễn Minh Anh</strong> (Cấp 2 — không có nút Trả lời để chặn cấp 3) · 1 giờ trước</div>
+                         <p style="margin:6px 0 0">Cảm ơn bạn! Tách riêng giúp viết unit test cho Service dễ hơn nhiều.</p>
+                       </div>
+                     </div>
+                     <div class="card" style="padding:14px;background:#f8fafc">
+                       <em class="muted">Bình luận đã bị xóa</em>
+                       <div class="card" style="margin-top:10px;margin-left:24px;background:var(--white);padding:12px">
+                         <div class="small"><strong>Lê Minh</strong> · Reply cấp 2 vẫn giữ nguyên cấu trúc khi bình luận gốc xóa mềm (D01-03)</div>
+                         <p style="margin:6px 0 0">Mình bổ sung tài liệu tham khảo về SQLAlchemy session rollback ở trên nhé.</p>
+                       </div>
+                     </div>
+                   </div>`
+              }
+            </article>
+
+            <aside style="display:grid;gap:16px;align-self:start">
+              <div class="card">
+                <h3>Trong bài viết này</h3>
+                <div class="small" style="display:grid;gap:8px">
+                  <span style="color:var(--blue-700);font-weight:700">1. Kiểm tra quyền sở hữu tại tầng Service</span>
+                  <span>2. Chuẩn hóa phản hồi lỗi thống nhất</span>
+                  <span>3. Tổng kết</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderAuth() {
+      const isErr = state.st === 'error';
+      const isLoad = state.st === 'loading';
+      return `
+        ${header('auth', false, true)}
+        <main class="container" style="display:flex;justify-content:center">
+          <div class="card" style="width:100%;max-width:460px">
+            <div style="display:flex;gap:8px;margin-bottom:16px">
+              <button type="button" class="btn btn-sm ${state.authMode==='login'?'btn-primary':''}" onclick="state.authMode='login';render()">UI-04 Đăng nhập</button>
+              <button type="button" class="btn btn-sm ${state.authMode==='register'?'btn-primary':''}" onclick="state.authMode='register';render()">UI-05 Đăng ký</button>
+            </div>
+            <div class="alert alert-info">Tham số quay lại: <code>?next=/articles/xay-dung-rest-api-an-toan</code></div>
+            ${isErr ? '<div class="alert alert-err">401 UNAUTHORIZED: Email hoặc mật khẩu không chính xác. Dữ liệu đã nhập được giữ nguyên.</div>' : ''}
+            ${state.authMode === 'login' ? `
+              <h1>Đăng nhập tài khoản</h1>
+              <div class="field">
+                <label for="loginEmail">Email (bắt buộc · tự động trim &amp; lower)</label>
+                <input id="loginEmail" type="email" class="input ${isErr?'err':''}" value="viet.tran@example.com">
+              </div>
+              <div class="field">
+                <label for="loginPass">Mật khẩu (bắt buộc)</label>
+                <input id="loginPass" type="password" class="input ${isErr?'err':''}" value="••••••••••••">
+                ${isErr ? '<div class="err-msg">Vui lòng kiểm tra lại mật khẩu hoặc thử lại.</div>' : ''}
+              </div>
+              <button type="button" class="btn btn-primary" style="width:100%" ${isLoad?'disabled':''}>
+                ${isLoad ? '⟳ Đang xác thực JWT...' : 'Đăng nhập'}
+              </button>
+            ` : `
+              <h1>Tạo tài khoản Thành viên</h1>
+              <p class="small" style="margin-bottom:14px">Mặc định cấp quyền <code>USER</code> (BR-01); không cho phép chọn quyền Quản trị qua giao diện.</p>
+              <div class="field">
+                <label for="regUser">Tên định danh (@username · bắt buộc)</label>
+                <input id="regUser" class="input" value="ducviet">
+              </div>
+              <div class="field">
+                <label for="regEmail">Email (bắt buộc · duy nhất)</label>
+                <input id="regEmail" type="email" class="input ${isErr?'err':''}" value="viet.tran@example.com">
+                ${isErr ? '<div class="err-msg">409 CONFLICT: Email này đã được đăng ký.</div>' : ''}
+              </div>
+              <div class="field">
+                <label for="regPass">Mật khẩu (tối thiểu 8 ký tự)</label>
+                <input id="regPass" type="password" class="input" value="••••••••••••">
+              </div>
+              <button type="button" class="btn btn-primary" style="width:100%" ${isLoad?'disabled':''}>
+                ${isLoad ? '⟳ Đang tạo tài khoản...' : 'Tạo tài khoản'}
+              </button>
+            `}
+          </div>
+        </main>
+      `;
+    }
+
+    function renderProfile() {
+      return `
+        ${header('profile')}
+        <main class="container">
+          <h1>Không gian cá nhân (/me &amp; /me/bookmarks)</h1>
+          <div class="grid-8-4">
+            <section class="card">
+              <h2>UI-08 · Bài viết đã lưu (GET /api/v1/me/bookmarks)</h2>
+              ${state.st === 'empty'
+                ? `<div class="empty-box">
+                     <h3>Bạn chưa lưu bài viết nào</h3>
+                     <p class="muted">Lưu các bài hướng dẫn hữu ích để tra cứu nhanh khi lập trình.</p>
+                     <button type="button" class="btn btn-primary" onclick="setScreen('home')">Khám phá bài viết</button>
+                   </div>`
+                : state.st === 'loading'
+                ? skeletonCards(2)
+                : `<div style="display:grid;gap:12px">
+                     <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                       <div>
+                         <strong>Xây dựng REST API an toàn với FastAPI</strong>
+                         <div class="small">Đã lưu lúc 04/12/2026 09:15 · Nguyễn Minh Anh</div>
+                       </div>
+                       <button type="button" class="btn btn-sm">Bỏ lưu (saved: false)</button>
+                     </div>
+                     <div class="card" style="background:#f8fafc;border-style:dashed;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+                       <div>
+                         <strong class="muted">Bài viết không còn khả dụng</strong>
+                         <div class="small">Bài đã bị ẩn kiểm duyệt, xóa mềm hoặc chuyển về Bản nháp (article: null — không lộ metadata theo D09)</div>
+                       </div>
+                       <button type="button" class="btn btn-sm btn-danger">Bỏ lưu</button>
+                     </div>
+                   </div>`
+              }
+            </section>
+            <aside class="card">
+              <h2>UI-07 · Hồ sơ của tôi</h2>
+              <div class="field">
+                <label for="meEmail">Email (Chỉ đọc)</label>
+                <input id="meEmail" class="input" value="tranleducviet06@gmail.com" readonly style="background:#f1f5f9">
+              </div>
+              <div class="field">
+                <label for="meName">Tên hiển thị</label>
+                <input id="meName" class="input" value="Trần Lê Đức Việt">
+              </div>
+              <div class="field">
+                <label for="meBio">Giới thiệu ngắn (Bio)</label>
+                <textarea id="meBio" class="textarea" rows="3">Frontend Developer · Next.js &amp; TypeScript</textarea>
+              </div>
+              <button type="button" class="btn btn-primary" style="width:100%">Lưu hồ sơ</button>
+            </aside>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderDashboard() {
+      return `
+        ${header('dashboard')}
+        <div class="workspace">
+          <aside class="sidebar" aria-label="Menu tác giả">
+            <div class="side-heading">Không gian tác giả</div>
+            <button type="button" class="side-item active" onclick="setScreen('dashboard')">▤ Bài viết của tôi</button>
+            <button type="button" class="side-item" onclick="setScreen('series')">◇ Chuỗi bài (Series)</button>
+            <button type="button" class="side-item" onclick="setScreen('profile')">★ Bài đã lưu</button>
+            <button type="button" class="side-item" onclick="setScreen('profile')">○ Hồ sơ cá nhân</button>
+          </aside>
+          <main class="work-main">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px">
+              <div>
+                <h1 style="margin:0">Bài viết của tôi</h1>
+                <div class="small">Chỉ hiển thị bài thuộc sở hữu của bạn (BR-02, BR-03)</div>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="setScreen('editor')">＋ Viết bài mới</button>
+            </div>
+
+            <div class="chips" style="margin-bottom:16px">
+              <button type="button" class="chip active">Tất cả (3)</button>
+              <button type="button" class="chip">Đã xuất bản (2)</button>
+              <button type="button" class="chip">Bản nháp (1)</button>
+            </div>
+
+            ${state.st === 'empty'
+              ? `<div class="empty-box"><h3>Bạn chưa có bài viết nào</h3><button type="button" class="btn btn-primary" onclick="setScreen('editor')">＋ Bắt đầu viết bài</button></div>`
+              : state.st === 'loading'
+              ? skeletonCards(2)
+              : `<div class="card" style="padding:0;overflow:hidden">
+                   <table class="data-table">
+                     <thead>
+                       <tr><th>TIÊU ĐỀ BÀI VIẾT</th><th>TRẠNG THÁI</th><th>CẬP NHẬT</th><th>THAO TÁC</th></tr>
+                     </thead>
+                     <tbody>
+                       <tr>
+                         <td><strong>Xây dựng REST API an toàn với FastAPI</strong><div class="small">#fastapi · #python</div></td>
+                         <td><span class="badge badge-pub">Đã xuất bản</span></td>
+                         <td>04/12/2026</td>
+                         <td><button type="button" class="btn btn-sm" onclick="setScreen('editor')">Sửa</button> <button type="button" class="btn btn-sm">Đưa về nháp</button> <button type="button" class="btn btn-sm btn-danger">Xóa</button></td>
+                       </tr>
+                       <tr>
+                         <td><strong> Tối ưu Responsive Next.js 16 với TailwindCSS</strong><div class="small">#nextjs</div></td>
+                         <td><span class="badge badge-draft">Bản nháp (Chỉ mình tôi)</span></td>
+                         <td>05/12/2026</td>
+                         <td><button type="button" class="btn btn-sm" onclick="setScreen('editor')">Tiếp tục viết</button> <button type="button" class="btn btn-sm btn-primary">Xuất bản</button> <button type="button" class="btn btn-sm btn-danger">Xóa</button></td>
+                       </tr>
+                     </tbody>
+                   </table>
+                   <div class="mobile-cards" style="padding:12px">
+                     <div class="card">
+                       <span class="badge badge-pub">Đã xuất bản</span>
+                       <h3 style="margin-top:8px">Xây dựng REST API an toàn với FastAPI</h3>
+                       <div class="small" style="margin-bottom:10px">Cập nhật: 04/12/2026</div>
+                       <div style="display:flex;gap:6px;flex-wrap:wrap">
+                         <button type="button" class="btn btn-sm" onclick="setScreen('editor')">Sửa</button>
+                         <button type="button" class="btn btn-sm">Về nháp</button>
+                         <button type="button" class="btn btn-sm btn-danger">Xóa</button>
+                       </div>
+                     </div>
+                     <div class="card">
+                       <span class="badge badge-draft">Bản nháp</span>
+                       <h3 style="margin-top:8px">Tối ưu Responsive Next.js 16 với TailwindCSS</h3>
+                       <div class="small" style="margin-bottom:10px">Cập nhật: 05/12/2026</div>
+                       <div style="display:flex;gap:6px;flex-wrap:wrap">
+                         <button type="button" class="btn btn-sm" onclick="setScreen('editor')">Tiếp tục viết</button>
+                         <button type="button" class="btn btn-sm btn-primary">Xuất bản</button>
+                       </div>
+                     </div>
+                   </div>
+                 </div>`
+            }
+          </main>
+        </div>
+      `;
+    }
+
+    function renderEditor() {
+      const isErr = state.st === 'error';
+      const isLoad = state.st === 'loading';
+      return `
+        ${header('dashboard')}
+        <main class="container">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+            <div>
+              <button type="button" class="btn btn-sm" onclick="setScreen('dashboard')">← Về Dashboard</button>
+              <span class="small" style="margin-left:10px">${isLoad ? '⟳ Đang lưu bản nháp...' : '✓ Đã lưu nháp lúc 16:45'}</span>
+            </div>
+            <div class="hide-mobile" style="display:flex;gap:8px">
+              <button type="button" class="btn" ${isLoad?'disabled':''}>Lưu nháp (DRAFT)</button>
+              <button type="button" class="btn btn-primary" ${isLoad?'disabled':''}>Xuất bản (PUBLISHED)</button>
+            </div>
+          </div>
+
+          ${isErr ? `<div class="alert alert-err">413 FILE_TOO_LARGE: Ảnh "diagram-4k.png" (6.4 MB) vượt giới hạn 5 MB (chỉ nhận PNG/JPEG/WebP ≤ 5 MB). Nội dung đang soạn vẫn được giữ nguyên.</div>` : ''}
+
+          <div class="card" style="margin-bottom:16px">
+            <div class="grid-2">
+              <div class="field" style="margin:0">
+                <label for="edTitle">Tiêu đề bài viết (Bắt buộc khi Xuất bản · tối đa 255 ký tự)</label>
+                <input id="edTitle" class="input ${isErr?'err':''}" value="${isErr ? '' : 'Xây dựng REST API an toàn với FastAPI'}">
+                ${isErr ? '<div class="err-msg">Tiêu đề không được để trống khi xuất bản bài viết.</div>' : ''}
+              </div>
+              <div class="field" style="margin:0">
+                <label>Nhãn phân loại (Đã chọn 2 / 5 Tag tối đa — BR-04)</label>
+                <div class="input" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                  <span class="badge badge-tag">Python ×</span>
+                  <span class="badge badge-tag">FastAPI ×</span>
+                  <span class="small">+ Chọn thêm (tối đa 3)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="editor-tabs" role="tablist">
+            <button type="button" class="btn btn-sm ${state.editorTab==='write'?'btn-primary':''}" onclick="state.editorTab='write';render()">Viết Markdown</button>
+            <button type="button" class="btn btn-sm ${state.editorTab==='preview'?'btn-primary':''}" onclick="state.editorTab='preview';render()">Xem trước (Sanitized)</button>
+          </div>
+
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="padding:10px 14px;background:var(--bg-subtle);border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn btn-sm"><strong>B</strong></button>
+              <button type="button" class="btn btn-sm"><em>I</em></button>
+              <button type="button" class="btn btn-sm">H2</button>
+              <button type="button" class="btn btn-sm">&lt;/&gt; Code</button>
+              <button type="button" class="btn btn-sm btn-ghost">🖼 Tải ảnh (≤ 5MB)</button>
+              <span class="small" style="margin-left:auto">ByteMD · GFM + Sanitize HTML (NFR-05)</span>
+            </div>
+            <div class="editor-panes" style="border:0;border-radius:0">
+              <div class="editor-write-pane ${state.editorTab!=='write'?'hidden-tab':''}" style="padding:16px;border-right:1px solid var(--border-light)">
+                <label for="mdSource" class="small" style="display:block;margin-bottom:6px;font-weight:700">NGUỒN MARKDOWN</label>
+                <textarea id="mdSource" class="textarea" style="border:0;padding:0;min-height:280px;font-family:'JetBrains Mono',monospace;font-size:13px">## Kiểm tra quyền tại tầng Service
+
+Mọi kiểm tra quyền sở hữu đều thực hiện tại Backend:
+
+\`\`\`python
+if article.author_id != current_user.id:
+    raise ForbiddenError()
+\`\`\`</textarea>
+              </div>
+              <div class="editor-preview-pane ${state.editorTab!=='preview'?'hidden-tab':''}" style="padding:16px;background:#fcfdff">
+                <div class="small" style="margin-bottom:6px;font-weight:700;color:var(--blue-700)">XEM TRƯỚC TRỰC TIẾP (ĐÃ SANITIZE)</div>
+                <h2>Kiểm tra quyền tại tầng Service</h2>
+                <p>Mọi kiểm tra quyền sở hữu đều thực hiện tại Backend:</p>
+                <pre class="code-block"><code>if article.author_id != current_user.id:
+    raise ForbiddenError()</code></pre>
+              </div>
+            </div>
+          </div>
+        </main>
+        <div class="sticky-mobile-bar">
+          <button type="button" class="btn" style="flex:1">Lưu nháp</button>
+          <button type="button" class="btn btn-primary" style="flex:1">Xuất bản</button>
+        </div>
+      `;
+    }
+
+    function renderSeries() {
+      return `
+        ${header('series')}
+        <div class="workspace">
+          <aside class="sidebar">
+            <div class="side-heading">Quản lý Series</div>
+            <button type="button" class="side-item" onclick="setScreen('dashboard')">▤ Bài viết của tôi</button>
+            <button type="button" class="side-item active">◇ Chuỗi bài (UI-11/12)</button>
+          </aside>
+          <main class="work-main">
+            <h1>UI-12 · Chỉnh sửa &amp; Sắp xếp thứ tự Series (US-08 · BR-08)</h1>
+            ${state.st === 'error' ? '<div class="alert alert-err">422 SERIES_ARTICLE_INVALID: Chỉ được thêm bài viết đã xuất bản (PUBLISHED) thuộc chính bạn vào Series.</div>' : ''}
+            ${state.st === 'empty'
+              ? `<div class="empty-box"><h3>Bạn chưa tạo Series học tập nào</h3><button type="button" class="btn btn-primary">＋ Tạo Series đầu tiên</button></div>`
+              : `<div class="grid-8-4">
+                   <section class="card">
+                     <div class="field">
+                       <label for="srTitle">Tên chuỗi bài viết (bắt buộc)</label>
+                       <input id="srTitle" class="input" value="FastAPI từ cơ bản đến triển khai">
+                     </div>
+                     <div class="field">
+                       <label for="srDesc">Mô tả lộ trình học</label>
+                       <textarea id="srDesc" class="textarea" rows="2">Chuỗi hướng dẫn thực hành kiến trúc 3 tầng, xác thực JWT và kiểm thử tự động.</textarea>
+                     </div>
+                     <h3>Thứ tự bài trong Series (Hỗ trợ kéo-thả &amp; bàn phím NFR-09)</h3>
+                     <div style="display:grid;gap:10px;margin-bottom:16px">
+                       <div class="card" style="padding:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                         <span aria-hidden="true">↕</span>
+                         <span class="badge badge-tag">#01</span>
+                         <strong style="flex:1">Khởi tạo dự án FastAPI &amp; cấu trúc phân tầng</strong>
+                         <span class="badge badge-pub">Published</span>
+                         <button type="button" class="btn btn-sm" disabled aria-label="Di chuyển lên">↑</button>
+                         <button type="button" class="btn btn-sm" aria-label="Di chuyển xuống">↓</button>
+                         <button type="button" class="btn btn-sm btn-danger">Gỡ</button>
+                       </div>
+                       <div class="card" style="padding:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fffdf7">
+                         <span aria-hidden="true">↕</span>
+                         <span class="badge badge-tag">#02</span>
+                         <div style="flex:1">
+                           <strong>Xác thực JWT và chuẩn hóa Email</strong>
+                           <div class="small">Giữ vị trí #02 khi tạm chuyển về Bản nháp, ẩn khỏi trang công khai (ADR D01-06)</div>
+                         </div>
+                         <span class="badge badge-draft">Đang ở Draft</span>
+                         <button type="button" class="btn btn-sm" aria-label="Di chuyển lên">↑</button>
+                         <button type="button" class="btn btn-sm" disabled aria-label="Di chuyển xuống">↓</button>
+                         <button type="button" class="btn btn-sm btn-danger">Gỡ</button>
+                       </div>
+                     </div>
+                     <button type="button" class="btn btn-primary">Lưu thứ tự Series</button>
+                   </section>
+                   <aside class="card" style="align-self:start">
+                     <h3>Bài Published có thể thêm</h3>
+                     <p class="small">Chỉ liệt kê bài đã xuất bản của chính bạn chưa nằm trong Series này.</p>
+                     <div class="card" style="padding:12px;margin-top:10px">
+                       <strong>Kiểm thử API với Pytest</strong>
+                       <div class="small" style="margin:4px 0 8px">Xuất bản 04/12/2026</div>
+                       <button type="button" class="btn btn-sm btn-ghost">＋ Thêm vào cuối chuỗi</button>
+                     </div>
+                   </aside>
+                 </div>`
+            }
+          </main>
+        </div>
+      `;
+    }
+
+    function renderAdminArticles() {
+      return `
+        ${header('admin', true)}
+        <div class="workspace">
+          <aside class="sidebar">
+            <div class="side-heading">Quản trị hệ thống</div>
+            <button type="button" class="side-item active" onclick="setScreen('adminArticles')">🛡 Kiểm duyệt bài viết</button>
+            <button type="button" class="side-item" onclick="setScreen('adminTags')"># Quản lý danh mục Tag</button>
+          </aside>
+          <main class="work-main">
+            <h1>UI-14 · Kiểm duyệt bài viết công khai (US-09 · D01-01)</h1>
+            <div class="alert alert-info">Quy tắc bảo mật D01-01: Chỉ liệt kê bài <code>PUBLISHED</code> và <code>HIDDEN</code>; Admin không đọc hoặc liệt kê <code>DRAFT</code> của tác giả khác và không sửa nội dung bài.</div>
+            ${state.st === 'error' ? '<div class="alert alert-err">409 ARTICLE_STATE_CHANGED: Bài viết vừa được cập nhật bởi phiên quản trị khác. <button type="button" class="btn btn-sm" style="margin-left:8px">Tải lại danh sách</button></div>' : ''}
+
+            <div class="card" style="margin-bottom:16px">
+              <div class="grid-2">
+                <div class="field" style="margin:0">
+                  <label for="modSearch">Tìm tiêu đề bài viết</label>
+                  <input id="modSearch" class="input" placeholder="Nhập từ khóa tiêu đề...">
+                </div>
+                <div class="field" style="margin:0">
+                  <label for="modVis">Trạng thái hiển thị kiểm duyệt</label>
+                  <select id="modVis" class="select">
+                    <option>Tất cả (Published &amp; Hidden)</option>
+                    <option>Đang hiển thị công khai (visible)</option>
+                    <option>Đã ẩn kiểm duyệt (hidden)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            ${state.st === 'empty'
+              ? `<div class="empty-box"><h3>Không có bài viết nào khớp bộ lọc kiểm duyệt</h3></div>`
+              : `<div class="card" style="padding:0;overflow:hidden;margin-bottom:18px">
+                   <table class="data-table">
+                     <thead><tr><th>BÀI VIẾT</th><th>TÁC GIẢ</th><th>TRẠNG THÁI</th><th>THAO TÁC KIỂM DUYỆT</th></tr></thead>
+                     <tbody>
+                       <tr>
+                         <td><strong>Xây dựng REST API an toàn với FastAPI</strong></td>
+                         <td>@minhanh</td>
+                         <td><span class="badge badge-pub">Published</span></td>
+                         <td><button type="button" class="btn btn-sm" onclick="setScreen('article')">Xem</button> <button type="button" class="btn btn-sm">Ẩn bài</button> <button type="button" class="btn btn-sm btn-danger">Xóa vi phạm</button></td>
+                       </tr>
+                       <tr>
+                         <td><strong>Bài đăng chứa liên kết quảng cáo sai quy định</strong></td>
+                         <td>@user_demo</td>
+                         <td><span class="badge badge-hidden">Đã ẩn (Hidden)</span></td>
+                         <td><button type="button" class="btn btn-sm">Xem</button> <button type="button" class="btn btn-sm btn-ghost">Bỏ ẩn</button> <button type="button" class="btn btn-sm btn-danger">Xóa vi phạm</button></td>
+                       </tr>
+                     </tbody>
+                   </table>
+                   <div class="mobile-cards" style="padding:12px">
+                     <div class="card">
+                       <span class="badge badge-pub">Published</span>
+                       <h3 style="margin-top:6px">Xây dựng REST API an toàn với FastAPI</h3>
+                       <div class="small" style="margin-bottom:10px">Tác giả: @minhanh</div>
+                       <div style="display:flex;gap:6px;flex-wrap:wrap">
+                         <button type="button" class="btn btn-sm">Xem</button>
+                         <button type="button" class="btn btn-sm">Ẩn bài</button>
+                         <button type="button" class="btn btn-sm btn-danger">Xóa</button>
+                       </div>
+                     </div>
+                   </div>
+                 </div>
+                 <div class="card" style="border-color:#fcd34d;background:#fffbeb">
+                   <h3>Mô phỏng Hộp thoại Xác nhận Ẩn bài (ConfirmHide Dialog)</h3>
+                   <div class="field" style="margin-top:10px">
+                     <label for="hideReason">Lý do ẩn bài kiểm duyệt (bắt buộc · ghi nhận audit log NFR-11)</label>
+                     <input id="hideReason" class="input" value="Nội dung spam liên kết ngoài phạm vi kỹ thuật.">
+                   </div>
+                   <div style="display:flex;gap:8px">
+                     <button type="button" class="btn btn-sm">Hủy</button>
+                     <button type="button" class="btn btn-sm btn-danger">Xác nhận ẩn khỏi vùng công khai</button>
+                   </div>
+                 </div>`
+            }
+          </main>
+        </div>
+      `;
+    }
+
+    function renderAdminTags() {
+      const isErr = state.st === 'error';
+      return `
+        ${header('admin', true)}
+        <div class="workspace">
+          <aside class="sidebar">
+            <div class="side-heading">Quản trị hệ thống</div>
+            <button type="button" class="side-item" onclick="setScreen('adminArticles')">🛡 Kiểm duyệt bài viết</button>
+            <button type="button" class="side-item active"># Quản lý danh mục Tag</button>
+          </aside>
+          <main class="work-main">
+            <h1>UI-15 · Quản lý danh mục Tag hệ thống (US-10 · BR-10 · D01-05)</h1>
+            <div class="grid-8-4">
+              <section class="card">
+                <h2>Danh mục Tag hiện có</h2>
+                <div style="display:grid;gap:10px">
+                  <div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+                    <div>
+                      <span class="badge" style="background:#3B82F622;color:#1d4ed8"># Python</span>
+                      <span class="small" style="margin-left:8px">slug: <code>python</code> · màu <code>#3B82F6</code></span>
+                    </div>
+                    <div style="display:flex;gap:6px">
+                      <button type="button" class="btn btn-sm">Sửa</button>
+                      <button type="button" class="btn btn-sm btn-danger">Xóa</button>
+                    </div>
+                  </div>
+                  <div class="card" style="padding:12px;border-color:#fca5a5;background:#fffafa">
+                    <strong>Cảnh báo xác nhận xóa Tag (ADR D01-05)</strong>
+                    <p class="small" style="margin:6px 0 10px">Nhãn <strong>Python</strong> đang gắn trên <strong>12 bài Published chưa xóa trong phạm vi kiểm duyệt, gồm bài đã ẩn</strong>. Không công bố số bài Draft. Xóa nhãn chỉ gỡ liên kết trong <code>article_tags</code>, không xóa bài viết.</p>
+                    <button type="button" class="btn btn-sm btn-danger">Tôi hiểu, xác nhận xóa nhãn</button>
+                  </div>
+                </div>
+              </section>
+              <aside class="card" style="align-self:start">
+                <h2>Tạo / Cập nhật Tag</h2>
+                <div class="field">
+                  <label for="tagName">Tên hiển thị (trim &amp; kiểm trùng không phân biệt hoa/thường)</label>
+                  <input id="tagName" class="input ${isErr?'err':''}" value="${isErr ? '  python  ' : 'FastAPI'}">
+                  ${isErr ? '<div class="err-msg">409 TAG_NAME_EXISTS: Tên nhãn sau chuẩn hóa "python" đã tồn tại (BR-10).</div>' : ''}
+                </div>
+                <div class="field">
+                  <label for="tagColor">Mã màu HEX (#RRGGBB)</label>
+                  <input id="tagColor" class="input" value="#0B8ACB">
+                </div>
+                <div class="field">
+                  <label for="tagDesc">Mô tả ngắn</label>
+                  <textarea id="tagDesc" class="textarea" rows="2">Framework Python hiệu năng cao cho REST API.</textarea>
+                </div>
+                <button type="button" class="btn btn-primary" style="width:100%">Lưu nhãn</button>
+              </aside>
+            </div>
+          </main>
+        </div>
+      `;
+    }
+
+    function renderSystem() {
+      return `
+        ${header('home', false, true)}
+        <main class="container">
+          <h1>UI-16 · Bộ trạng thái hệ thống chuẩn hóa</h1>
+          <div class="grid-2">
+            <div class="card">
+              <span class="badge badge-draft">401 · UNAUTHORIZED</span>
+              <h3 style="margin-top:8px">Phiên đăng nhập đã hết hạn</h3>
+              <p class="muted">Vui lòng đăng nhập lại để tiếp tục thao tác cá nhân. Dữ liệu đang soạn trên trình duyệt vẫn được giữ nguyên.</p>
+              <button type="button" class="btn btn-sm btn-primary" onclick="setScreen('auth')">Đăng nhập lại</button>
+            </div>
+            <div class="card">
+              <span class="badge badge-hidden">403 · FORBIDDEN</span>
+              <h3 style="margin-top:8px">Không đủ quyền truy cập</h3>
+              <p class="muted">Tài khoản hiện tại không có quyền Quản trị viên hoặc không phải chủ sở hữu tài nguyên này.</p>
+              <button type="button" class="btn btn-sm" onclick="setScreen('home')">Về trang chủ</button>
+            </div>
+            <div class="card">
+              <span class="badge badge-hidden">404 · RESOURCE_NOT_FOUND</span>
+              <h3 style="margin-top:8px">Không tìm thấy nội dung</h3>
+              <p class="muted">Áp dụng đồng nhất cho URL sai, bài đã xóa mềm, bài bị ẩn và bài Draft của tác giả khác nhằm chống dò quét dữ liệu.</p>
+            </div>
+            <div class="card">
+              <span class="badge badge-draft">500 / OFFLINE</span>
+              <h3 style="margin-top:8px">Gián đoạn kết nối hoặc lỗi máy chủ</h3>
+              <p class="muted">Mã tra cứu: <code>req_7c12e8b0</code>. Trình soạn thảo tự giữ bản thảo cục bộ cho tới khi mạng khôi phục.</p>
+              <button type="button" class="btn btn-sm btn-primary">Thử kết nối lại</button>
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function render() {
+      const vp = document.getElementById('viewport');
+      vp.className = `viewport vp-${state.vp}`;
+      const map = {
+        home: renderHome,
+        search: renderSearch,
+        article: renderArticle,
+        auth: renderAuth,
+        profile: renderProfile,
+        dashboard: renderDashboard,
+        editor: renderEditor,
+        series: renderSeries,
+        adminArticles: renderAdminArticles,
+        adminTags: renderAdminTags,
+        system: renderSystem
+      };
+      vp.innerHTML = (map[state.screen] || renderHome)();
+    }
+
+    document.getElementById('screenSelect').addEventListener('change', (e) => {
+      state.screen = e.target.value;
+      render();
+    });
+    document.querySelectorAll('[data-vp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-vp]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.vp = btn.dataset.vp;
+        render();
+      });
+    });
+    document.querySelectorAll('[data-st]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-st]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.st = btn.dataset.st;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
