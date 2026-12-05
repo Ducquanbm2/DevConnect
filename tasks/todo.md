@@ -11,4 +11,4 @@
 - [x] Kiểm sơ đồ Mermaid, link, JSON, template coverage và offline assets.
 - [x] Xem screenshot desktop/mobile và các sơ đồ; sửa lỗi hiển thị.
 - [x] Tự review diff/report, lưu bằng chứng kiểm tra và commit.
-- [ ] Push Truong_PA3, xác minh remote và bàn giao hai file nộp.
+- [x] Push Truong_PA3, xác minh remote; chuẩn bị hai file nộp để bàn giao.
