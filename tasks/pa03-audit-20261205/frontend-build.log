@@ -1,0 +1,23 @@
+
+> devconnect-frontend@0.1.0 build
+> next build
+
+▲ Next.js 16.5.0 (Turbopack)
+✓ Running next.config took 22ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 1505ms
+  Running TypeScript ...
+
+  We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+
+  	- include was updated to add '.next/types/**/*.ts'
+  	- include was updated to add '.next/dev/types/**/*.ts'
+  	- plugins was updated to add { name: 'next' }
+
+  The following mandatory changes were made to your tsconfig.json:
+
+  	- jsx was set to react-jsx (next.js uses the React automatic runtime)
+
+Could not parse output from TypeScript's --showConfig.

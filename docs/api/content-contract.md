@@ -72,7 +72,7 @@ PUT thay đầy đủ. Server sinh slug ≤80, giữ slug khi rename; normalized
 | AuthorSummary | id positive int; username string ≤64; full_name string ≤120 hoặc null; avatar_url string ≤500 hoặc null. Không email/password/role |
 | Tag | id positive int; name string 1..64; normalized_name string 1..64; slug string ≤80; description string ≤255/null; color_hex #RRGGBB; created_at timestamp |
 | ArticleSummary | id int; title string ≤255; slug ≤280; summary ≤500/null; cover_image_url ≤500/null; author AuthorSummary; tags array[Tag] ≤5; status enum; is_hidden bool; view_count int≥0; vote_score int; published_at timestamp/null; created_at,updated_at timestamp |
-| ArticleDetail | ArticleSummary + content_markdown string ≤100.000; content_html string (render an toàn, không cam kết giới hạn bằng Markdown); deleted_at timestamp/null chỉ ở quản lý nếu policy cho phép |
+| ArticleDetail | ArticleSummary + viewer_state null cho Guest hoặc {user_vote:-1/0/1,saved:boolean} cho authenticated current_user; content_markdown string ≤100.000; content_html string (render an toàn, không cam kết giới hạn bằng Markdown); deleted_at timestamp/null chỉ ở quản lý nếu policy cho phép |
 | ArticleWriteResult | ArticleDetail của bài chính owner, không trả secret; xóa trả data={id,deleted_at} |
 | SeriesSummary | id int; title ≤255; slug ≤280; description ≤10.000/null; author AuthorSummary; article_count int≥0 theo scope được phép; created_at/updated_at timestamp |
 | SeriesPublicDetail | SeriesSummary + articles array[ArticleSummary] public theo position; navigation array[{article_id:int,position:int,previous_slug:string/null,next_slug:string/null}]; bỏ qua thành viên không public |
@@ -305,3 +305,7 @@ Phần đối chiếu D08 ngày 05/12 bổ sung query id ở A06/S01 và members
 - 03/12/2026: đặc tả bản nháp đủ 18 operation từ inventory SDD; nêu cụ thể schema/error/AC và đề xuất cần phê duyệt. Không đánh dấu endpoint đã triển khai hoặc thực thi ví dụ.
 - 04/12/2026: đối chiếu ADR/D03/D04/D05 mới; bổ sung Admin đọc hidden Published, cảnh báo Tag không lộ count Draft, atomic revision/retry, upload ownership và bảng P01–P07. Vẫn là bản chờ review; không tự chọn public ảnh Draft hoặc xác nhận triển khai.
 - 05/12/2026: đối chiếu D08 PR #6; bổ sung bảng bàn giao Q1–Q7, owner lookup bằng ID, memberships riêng owner và cache dữ liệu private; giữ 18 operation, chưa thêm public-profile API hoặc ghi P07 đã được duyệt.
+
+## Viewer state khi đọc bài — PA03 v1.1
+
+GET /articles/{slug} nhận optional JWT. User đã xác thực luôn nhận viewer_state của chính mình; không có vote là0, không bookmark làfalse. Guest nhận null. Không suy user_vote từ vote_score và không nhận user_id query để lấy lựa chọn của người khác. Response có JWT/private context dùng Cache-Control private,no-store; không dùng chung cache với Guest. Sau reload UI hydrate nút vote/bookmark trước thao tác; đổi tài khoản/đăng xuất xóa state cũ và tải lại. Ví dụ: A vote+1/saved=true rồi reload vẫn active; bấm lại Upvote gửi0; B/Guest không thấy state của A. Đây là bổ sung schema của operation A02, inventory vẫn30 operation thiết kế.

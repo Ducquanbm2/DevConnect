@@ -1,0 +1,35 @@
+{
+  "baseline": "PASS",
+  "cases": [
+    {
+      "name": "wrong_nullable",
+      "detected": true,
+      "reason": "Dictionary mismatch articles.author_id"
+    },
+    {
+      "name": "wrong_html_contribution",
+      "detected": true,
+      "reason": "Markdown/HTML table content mismatch"
+    },
+    {
+      "name": "broken_dialog_restore",
+      "detected": true,
+      "reason": "Missing restored SVG"
+    },
+    {
+      "name": "wrong_column_type",
+      "detected": true,
+      "reason": "Dictionary mismatch articles.author_id"
+    },
+    {
+      "name": "owner_unhides_through_draft",
+      "detected": true,
+      "reason": "Owner can bypass hidden moderation"
+    },
+    {
+      "name": "wrong_identifying_relation",
+      "detected": true,
+      "reason": "ERD cardinality/identifying/FK mismatch"
+    }
+  ]
+}

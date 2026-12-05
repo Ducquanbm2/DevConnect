@@ -1,8 +1,6 @@
 {
   "status": "PASS",
-  "templateSections": 5,
-  "members": 4,
-  "contributionTotalPercent": 100,
+  "browser": "155.0.8059.39",
   "coreTables": 9,
   "coreColumns": 62,
   "coreForeignKeys": 13,
@@ -11,14 +9,24 @@
   "operations": 30,
   "diagrams": 12,
   "uiFigures": 7,
+  "matchingTables": 22,
+  "connections": 123,
+  "connectionCurves": 0,
+  "dialogChecks": 24,
+  "prototypeRenderCases": 132,
+  "prototypeOverflowCases": 0,
+  "responsiveWidths": [
+    320,
+    375,
+    768,
+    1024,
+    1440,
+    1920
+  ],
   "offlineHttpRequests": [],
   "consoleErrors": [],
-  "responsiveWidths": [
-    1440,
-    768,
-    375
-  ],
-  "diagramZoom": "PASS",
-  "relativeAnchors": "PASS",
-  "imageDecode": "PASS"
+  "dictionaryAttributes": "PASS",
+  "erSemantics": "PASS",
+  "hiddenLifecycle": "PASS",
+  "viewerStateContract": "PASS"
 }

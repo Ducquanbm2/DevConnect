@@ -2,7 +2,7 @@
 
 **Môn học:** Nhập môn Công nghệ Phần mềm<br>
 **Bài thực hành:** PA03 — Design Report<br>
-**Phiên bản:** 1.0<br>
+**Phiên bản:** 1.1<br>
 **Ngày hoàn thiện:** 05/12/2026<br>
 **Nhóm:** 24120218 — 24120486 — 24120245 — 24120205
 
@@ -49,6 +49,18 @@ Khách đọc/tìm bài công khai. Thành viên đăng nhập được lưu bà
 Mô hình quan niệm biểu diễn thực thể ngữ nghĩa, thuộc tính nghiệp vụ và quan hệ. Các khóa tự tăng, bảng nối, kiểu PostgreSQL, index và timestamp kỹ thuật được đưa vào thiết kế vật lý ở Mục 4.
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 classDiagram
     class ThanhVien {
         Email
@@ -89,22 +101,22 @@ classDiagram
         KichThuoc
         ChuSoHuu
     }
-    ThanhVien "1" --> "0..*" BaiViet : viet
-    ThanhVien "1" --> "0..*" ChuoiBai : quanLy
+    ThanhVien "1" -- "0..*" BaiViet : viet
+    ThanhVien "1" -- "0..*" ChuoiBai : quanLy
     BaiViet "0..*" -- "0..5" Nhan : ganNhan
     ChuoiBai "0..*" -- "0..*" BaiViet : chuaTheoThuTu
-    ThanhVien "1" --> "0..*" BinhLuan : thaoLuan
-    BaiViet "1" --> "0..*" BinhLuan : nhan
-    BinhLuan "0..1" --> "0..*" BinhLuan : gocVaTraLoi
-    ThanhVien "1" --> "0..*" PhieuDanhGia : danhGia
-    BaiViet "1" --> "0..*" PhieuDanhGia : nhanPhieu
-    ThanhVien "1" --> "0..*" LuotLuu : luu
-    BaiViet "1" --> "0..*" LuotLuu : duocLuu
-    ThanhVien "1" --> "0..*" AnhNoiDung : taiLen
-    BaiViet "0..1" --> "0..*" AnhNoiDung : suDung
+    ThanhVien "1" -- "0..*" BinhLuan : thaoLuan
+    BaiViet "1" -- "0..*" BinhLuan : nhan
+    BinhLuan "0..1" -- "0..*" BinhLuan : gocVaTraLoi
+    ThanhVien "1" -- "0..*" PhieuDanhGia : danhGia
+    BaiViet "1" -- "0..*" PhieuDanhGia : nhanPhieu
+    ThanhVien "1" -- "0..*" LuotLuu : luu
+    BaiViet "1" -- "0..*" LuotLuu : duocLuu
+    ThanhVien "1" -- "0..*" AnhNoiDung : taiLen
+    BaiViet "0..1" -- "0..*" AnhNoiDung : suDung
 ```
 
-**Hình 2.1.** Mô hình quan niệm. Bội số đặt cạnh một thực thể là số thực thể ở phía đó có thể liên kết với một thực thể ở đầu còn lại. Mỗi phiếu/lượt lưu thuộc đúng một thành viên và một bài; quy tắc tối đa một theo cặp được ghi riêng vì hai đường 1–n không tự thể hiện uniqueness của cặp.
+**Hình 2.1.** Mô hình quan niệm bằng UML class notation: association nét liền không khẳng định hướng truy cập; bội số tách khỏi chiều đường vẽ. Bội số đặt cạnh một thực thể là số thực thể ở phía đó có thể liên kết với một thực thể ở đầu còn lại. Mỗi phiếu/lượt lưu thuộc đúng một thành viên và một bài; quy tắc tối đa một theo cặp được ghi riêng vì hai đường 1–n không tự thể hiện uniqueness của cặp.
 
 ### 2.2. Quy tắc gắn với mô hình
 
@@ -130,6 +142,18 @@ Các thao tác tương tác là trạng thái đích: gửi lại vote +1 giữ 
 ### 3.1. Kiến trúc Client–Server ba tầng
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 flowchart TB
     B["Browser: giao diện, form, preview"]
     N["Nginx: cổng Demo/Release"]
@@ -198,6 +222,18 @@ DevConnect
 Áp dụng Client–Server/3-Tier, Controller–Service–Model, DTO và Unit of Work qua SQLAlchemy Session. Một use case chịu trách nhiệm transaction; service con tham gia cùng Session, không tự commit giữa chừng. Không thêm generic repository hoặc event bus khi chưa có nhu cầu. Session scope là một request; migration version hóa schema.
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 classDiagram
     class ArticleRouter {
         createArticle(payload, currentUser)
@@ -230,16 +266,16 @@ classDiagram
         commit()
         rollback()
     }
-    ArticleRouter --> ArticleWrite : validate
-    ArticleRouter --> ArticleService : delegate
-    ArticleService --> VisibilityPolicy
-    ArticleService --> MediaService : bindLocalImages
-    ArticleService --> SQLAlchemySession
-    MediaService --> VisibilityPolicy
-    MediaService --> SQLAlchemySession
+    ArticleRouter ..> ArticleWrite : validate
+    ArticleRouter ..> ArticleService : delegate
+    ArticleService ..> VisibilityPolicy
+    ArticleService ..> MediaService : bindLocalImages
+    ArticleService ..> SQLAlchemySession
+    MediaService ..> VisibilityPolicy
+    MediaService ..> SQLAlchemySession
 ```
 
-**Hình 3.2.** Ví dụ phân lớp use case Article. SeriesService, InteractionService, AuthService và AdminService tuân theo cùng boundary; không dùng sơ đồ lớp thay cho ERD.
+**Hình 3.2.** Dependency UML là nét đứt, mũi tên mở từ client dùng tới supplier; không biểu diễn ownership/composition. Ví dụ phân lớp use case Article. SeriesService, InteractionService, AuthService và AdminService tuân theo cùng boundary; không dùng sơ đồ lớp thay cho ERD.
 
 ### 3.4. Vận hành và bảo mật
 
@@ -256,9 +292,21 @@ Health GET /health chạy SELECT 1 với timeout ngắn, trả 200 khi API/DB s�
 Thiết kế gồm **9 bảng nghiệp vụ hiện có trong ORM và 1 bảng media_assets bổ sung**, tổng 10 bảng. Ba sơ đồ sau phân nhóm để giữ chữ và quan hệ dễ đọc; USERS/ARTICLES xuất hiện lại để nối các nhóm, không tạo bản sao bảng.
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 erDiagram
-    USERS ||--o{ ARTICLES : author_id
-    USERS ||--o{ SERIES : author_id
+    USERS ||..o{ ARTICLES : author_id
+    USERS ||..o{ SERIES : author_id
     ARTICLES ||--o{ ARTICLE_TAGS : article_id
     TAGS ||--o{ ARTICLE_TAGS : tag_id
     SERIES ||--o{ SERIES_ARTICLES : series_id
@@ -297,17 +345,40 @@ erDiagram
     }
 ```
 
-**Hình 4.1a.** Dữ liệu nội dung. PK ghép ngăn trùng cặp Article–Tag/Series–Article; UNIQUE(series_id, position) ngăn vị trí trùng trong cùng chuỗi.
+**Hình 4.1a.** ERD Crow’s Foot. Nét liền: FK thuộc PK của bảng con (identifying); nét đứt: FK không thuộc PK (non-identifying). Vòng tròn=0, vạch=1, chân quạ=nhiều; tính bắt buộc không quyết định nét liền/đứt. Dữ liệu nội dung. PK ghép ngăn trùng cặp Article–Tag/Series–Article; UNIQUE(series_id, position) ngăn vị trí trùng trong cùng chuỗi.
 
 ```mermaid
+---
+config:
+  layout: grid
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  grid:
+    curve: linear
+    lineHops: gap
+    rowGap: 100
+    columnGap: 180
+    placements:
+      USERS: { row: 2, column: 1 }
+      ARTICLES: { row: 2, column: 3 }
+      COMMENTS: { row: 1, column: 2 }
+      VOTES: { row: 2, column: 2 }
+      BOOKMARKS: { row: 3, column: 2 }
+  flowchart:
+    curve: linear
+---
 erDiagram
-    USERS ||--o{ COMMENTS : user_id
-    ARTICLES ||--o{ COMMENTS : article_id
-    COMMENTS o|--o{ COMMENTS : parent_id
-    USERS ||--o{ VOTES : user_id
-    ARTICLES ||--o{ VOTES : article_id
-    USERS ||--o{ BOOKMARKS : user_id
-    ARTICLES ||--o{ BOOKMARKS : article_id
+    USERS ||..o{ COMMENTS : user_id
+    ARTICLES ||..o{ COMMENTS : article_id
+    COMMENTS o|..o{ COMMENTS : parent_id
+    USERS ||..o{ VOTES : user_id
+    ARTICLES ||..o{ VOTES : article_id
+    USERS ||..o{ BOOKMARKS : user_id
+    ARTICLES ||..o{ BOOKMARKS : article_id
     USERS { int id PK }
     ARTICLES { int id PK }
     COMMENTS {
@@ -334,9 +405,21 @@ erDiagram
 **Hình 4.1b.** Dữ liệu tương tác. parent_id cho phép NULL. Hai unique cặp (user_id, article_id) độc lập trên votes và bookmarks.
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 erDiagram
-    USERS ||--o{ MEDIA_ASSETS : owner_id
-    ARTICLES o|--o{ MEDIA_ASSETS : article_id
+    USERS ||..o{ MEDIA_ASSETS : owner_id
+    ARTICLES o|..o{ MEDIA_ASSETS : article_id
     USERS { int id PK }
     ARTICLES { int id PK }
     MEDIA_ASSETS {
@@ -401,20 +484,35 @@ Mười ba FK core đều khai báo CASCADE khi xóa vật lý: articles.author_
 ### 4.4. Vòng đời và transaction
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 stateDiagram-v2
-    [*] --> Draft : User tao bai
-    Draft --> Published : Owner + noi dung hop le
-    Published --> Draft : Owner dua ve nhap
-    Published --> Hidden : Admin hide
-    Hidden --> Published : Admin unhide
-    Hidden --> Draft : Owner dua ve nhap
-    Draft --> Deleted : Owner soft delete
-    Published --> Deleted : Owner hoac Admin soft delete
-    Hidden --> Deleted : Owner hoac Admin soft delete
+    direction TB
+    [*] --> Draft : create [User]
+    Draft --> Published : publish [Owner, valid]
+    Published --> Draft : unpublish [Owner]
+    Published --> Hidden : hide [Admin]
+    Hidden --> Published : unhide [Admin]
+    Hidden --> DraftHidden : unpublish [Owner]
+    DraftHidden --> Hidden : publish [Owner, valid]
+    Draft --> Deleted : delete [Owner]
+    DraftHidden --> Deleted : delete [Owner]
+    Published --> Deleted : delete [Owner or Admin]
+    Hidden --> Deleted : delete [Owner or Admin]
     Deleted --> [*]
 ```
 
-**Hình 4.2.** Trạng thái nhìn từ nghiệp vụ. Vật lý status chỉ DRAFT/PUBLISHED; Hidden biểu diễn status=PUBLISHED và is_hidden=true, Deleted biểu diễn deleted_at khác NULL. Owner đưa bài hidden về Draft vẫn giữ is_hidden=true; publish lại không tự gỡ kiểm duyệt. Chỉ Admin được unhide khi bài thuộc phạm vi Published.
+**Hình 4.2.** Trạng thái nhìn từ nghiệp vụ. Vật lý status chỉ DRAFT/PUBLISHED; Hidden biểu diễn status=PUBLISHED và is_hidden=true, Deleted biểu diễn deleted_at khác NULL. Draft = DRAFT/false; Published = PUBLISHED/false; Hidden = PUBLISHED/true; DraftHidden = DRAFT/true. Owner đưa bài hidden về DraftHidden vẫn giữ is_hidden=true; publish lại không tự gỡ kiểm duyệt. Chỉ Admin được unhide khi bài thuộc phạm vi Published.
 
 Article+Tag+first media binding ghi trong một transaction. Trước commit kiểm đủ tag/media tồn tại và đúng quyền; bất kỳ lỗi nào rollback toàn bộ. Series giữ link/position của bài Draft/Hidden nhưng public query bỏ bài đó và đếm cùng predicate. published_at giữ lần xuất bản đầu, slug không đổi khi sửa title.
 
@@ -443,6 +541,18 @@ Ví dụ chỉ minh họa quan hệ, lược bỏ các trường còn lại cho 
 ### 5.1. Screen map và quyền
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 flowchart TB
     H["Trang chu / tim kiem"] --> A["Chi tiet bai + tuong tac"]
     H --> L["Dang nhap / dang ky"]
@@ -546,7 +656,15 @@ Response có dữ liệu owner/Admin dùng Cache-Control: private,no-store; khô
 | Comment/Vote/Bookmark | content trim1..2.000, parent_id/null; value=-1/0/+1; saved:boolean. Danh tính lấy từ JWT. |
 | Upload | Một file PNG/JPEG/WebP, byte1..5.242.880, decode thật và tối đa25 triệu pixel; không nhận owner/article giả trong body. |
 
-Response public ArticleSummary chỉ có id/title/slug/summary/cover, AuthorSummary, tags, status/is_hidden của bài hợp lệ, view_count/vote_score và timestamps. Detail thêm content_markdown/content_html đã sanitize. AuthorSummary không có email/password/role. Owner Series detail thêm article_ids và memberships có state/position/ArticleSummary của chính owner; soft-deleted member có article=null. Public Series chỉ có articles/navigation hợp lệ và count cùng scope.
+Response public ArticleSummary chỉ có id/title/slug/summary/cover, AuthorSummary, tags, status/is_hidden của bài hợp lệ, view_count/vote_score và timestamps. Detail thêm content_markdown/content_html đã sanitize và viewer_state theo context người xem. Guest nhận viewer_state=null; User đã xác thực nhận {user_vote:-1|0|1,saved:boolean} của chính mình, kể cả khi đọc bài public. Không suy user_vote từ vote_score; lookup hai trạng thái theo cặp current_user/article, không nhận user_id từ client. Bản Detail có context người dùng luôn private,no-store; Guest không được dùng chung cache với bản có JWT. AuthorSummary không có email/password/role. Owner Series detail thêm article_ids và memberships có state/position/ArticleSummary của chính owner; soft-deleted member có article=null. Public Series chỉ có articles/navigation hợp lệ và count cùng scope.
+
+Ví dụ phần trạng thái cá nhân khi đọc lại bài sau reload (các field Detail khác lược bỏ):
+
+```json
+{"viewer_state":{"user_vote":1,"saved":true}}
+```
+
+Guest nhận `viewer_state=null`; User chưa vote/chưa lưu nhận `{"user_vote":0,"saved":false}`. UI hydrate nút active từ Detail trước khi cho tương tác; bấm lại Upvote đã chọn gửi0. Khi đổi tài khoản/đăng xuất, bỏ state/cache cũ rồi tải Detail theo identity mới; không giữ lựa chọn của người trước. Kiểm chứng User A vote+1/lưu bài → reload vẫn active → bấm lại hủy; User B và Guest không nhận lựa chọn của A.
 
 ### 6.2. Danh mục endpoint
 
@@ -558,7 +676,7 @@ Response public ArticleSummary chỉ có id/title/slug/summary/cover, AuthorSumm
 | AU03 | GET /users/me | User | 200 hồ sơ của mình, không password_hash. |
 | AU04 | PATCH /users/me | User | 200 field cho phép; 422 extra/invalid. |
 | A01 | GET /articles | Public | q substring title không phân biệt hoa/thường, escape %,_,backslash; tag slug; AND; public pagination/sort published_at DESC,id DESC. |
-| A02 | GET /articles/{slug} | Public/Owner/Admin | Public đọc bài public; owner đọc Draft/hidden của mình; Admin đọc hidden Published, không Draft người khác; deleted luôn404. |
+| A02 | GET /articles/{slug} | Public/Owner/Admin | Detail có viewer_state theo optional JWT; Public đọc bài public; owner đọc Draft/hidden của mình; Admin đọc hidden Published, không Draft người khác; deleted luôn404. |
 | A03 | POST /articles | User | 201 ArticleWriteResult; transaction Article+Tag+media binding; slug server sinh/fallback/suffix chống trùng. |
 | A04 | PUT /articles/{id} | Owner | 200 thay nhóm field đầy đủ, không đổi author/slug/is_hidden; 403 khác owner kể cả Admin. |
 | A05 | DELETE /articles/{id}?confirm=true | Owner | 200 id/deleted_at, soft delete; thiếu confirm422; lặp sau xóa404. |
@@ -592,6 +710,18 @@ POST tạo tài nguyên chưa có idempotency key: mất phản hồi không t�
 ### 6.3. Sequence: đăng nhập
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 sequenceDiagram
     actor U as Thanh vien
     participant UI as Frontend
@@ -617,6 +747,18 @@ sequenceDiagram
 ### 6.4. Sequence: upload, lưu bài và bảo vệ ảnh Draft
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 sequenceDiagram
     actor O as Owner
     participant UI as Editor
@@ -650,6 +792,18 @@ sequenceDiagram
 ### 6.5. Sequence: bình luận và trạng thái tương tác
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 sequenceDiagram
     actor U as User
     participant API as InteractionRouter
@@ -680,6 +834,18 @@ Khi xóa comment, service kiểm tác giả comment hoặc Admin, cập nhật i
 ### 6.6. Sequence: moderation có kiểm revision
 
 ```mermaid
+---
+config:
+  layout: layered
+  layered:
+    edgeRouting: straight
+    lineHops: gap
+  sequence:
+    rightAngles: true
+  look: classic
+  flowchart:
+    curve: linear
+---
 sequenceDiagram
     actor A as Admin
     participant UI as Admin Panel
@@ -754,6 +920,12 @@ Các tiêu chí trên là kế hoạch kiểm chứng từ thiết kế; không 
 | Delete/retention | Article soft delete, không restore endpoint; Tag/Series vật lý chỉ cascade link; dữ liệu/backup không được mô tả là đã hard delete. |
 | Giao diện/scope | White-first xanh dương; không follow/chat/notification/Admin users/refresh nâng cao; prototype minh họa, không thay kết quả hệ thống. |
 
+### 7.4. Quy ước ký hiệu và bố cục sơ đồ
+
+Mô hình quan niệm dùng association UML và bội số; lớp cài đặt dùng dependency khi một thành phần gọi/dùng thành phần khác. ERD dùng Crow’s Foot; bốn quan hệ tới ArticleTag/SeriesArticle là identifying vì FK thuộc PK ghép, mười một quan hệ khác là non-identifying. Lifeline/message trong sequence đi từ trên xuống theo thời gian: nét liền có đầu kín là gọi đồng bộ; nét đứt có đầu mở là trả kết quả. State transition ghi event [guard]; chỉ Admin có nhánh unhide. Sơ đồ kiến trúc/screen map là sơ đồ cấu trúc/điều hướng có nhãn, không gọi là UML activity hoặc DFD.
+
+Đường nối được bố trí thẳng/vuông góc để dễ đọc, giảm giao cắt và không che nhãn. Đây là lựa chọn trình bày; ngữ nghĩa vẫn do loại nét/mũi tên/cardinality quyết định. Đường tự liên kết có các đoạn gấp vuông, không làm tròn thành đường cong. Hình tròn bội số, actor và góc bo của node không phải đường quan hệ. Cây phân rã dùng nhánh thẳng đơn sắc, không dùng mũi tên biểu diễn luồng thực thi.
+
 ## 8. Tài liệu tham chiếu
 
 1. Mẫu giảng viên **Template#2-ThietKe-Compact-2019.docx**, tệp người dùng cung cấp; dùng cấu trúc Bảng đánh giá, Mô hình quan niệm, Kiến trúc, Dữ liệu và yêu cầu thiết kế UI trong phần giới thiệu.
@@ -762,5 +934,8 @@ Các tiêu chí trên là kế hoạch kiểm chứng từ thiết kế; không 
 4. DevConnect **D04 ERD Reconciliation**, **D05 Content Data Dictionary**, **D10 Content Contract/Frontend Handoff**: dữ liệu và API nội dung.
 5. DevConnect **Design Report** bản tổng hợp D02/D06/D09; **D08 UI Flow/Prototype** của nhóm, snapshot dc66176 ngày05/12/2026; dùng làm nguồn minh họa và đã chuẩn hóa các khác biệt trong Mục7.3.
 6. Scaffold `backend/app/models` và `backend/app/db/base.py` tại develop553eff1: đối chiếu 9 bảng/62 cột/13 FK. Schema media/route đọc ảnh, functional email index và một số CHECK là thiết kế bổ sung được trình bày ở Mục4, chưa được coi là code đã triển khai.
+
+7. [OMG — Unified Modeling Language 2.5.1](https://www.omg.org/spec/UML/2.5.1/): §§7.7 Dependency,11.5 Association,14 StateMachines,17 Interactions; chuẩn ngữ nghĩa UML.
+8. [Mermaid — ER diagrams](https://mermaid.js.org/syntax/entityRelationshipDiagram.html), [Class diagrams](https://mermaid.js.org/syntax/classDiagram.html), [State diagrams](https://mermaid.js.org/syntax/stateDiagram.html), [Sequence diagrams](https://mermaid.js.org/syntax/sequenceDiagram.html): đối chiếu cú pháp và renderer, truy cập05/12/2026. Phiên bản build cụ thể ghi trong metadata kiểm tra.
 
 Bản Markdown và HTML có cùng nội dung báo cáo. Hình/ảnh được nhúng vào bộ nộp; bản HTML mở độc lập không cần mạng hoặc tải thư viện Mermaid từ CDN.

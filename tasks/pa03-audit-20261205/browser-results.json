@@ -1,0 +1,1607 @@
+{
+  "browser": "155.0.8059.39",
+  "report": {
+    "layout": [
+      {
+        "width": 320,
+        "overflow": 6,
+        "brokenImages": 0,
+        "brokenFragmentLinks": []
+      },
+      {
+        "width": 375,
+        "overflow": 0,
+        "brokenImages": 0,
+        "brokenFragmentLinks": []
+      },
+      {
+        "width": 768,
+        "overflow": 0,
+        "brokenImages": 0,
+        "brokenFragmentLinks": []
+      },
+      {
+        "width": 1024,
+        "overflow": 0,
+        "brokenImages": 0,
+        "brokenFragmentLinks": []
+      },
+      {
+        "width": 1440,
+        "overflow": 0,
+        "brokenImages": 0,
+        "brokenFragmentLinks": []
+      },
+      {
+        "width": 1920,
+        "overflow": 0,
+        "brokenImages": 0,
+        "brokenFragmentLinks": []
+      }
+    ],
+    "dialogs": [
+      {
+        "diagram": 1,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 2,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 3,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 4,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 5,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 6,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 7,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 8,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 9,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 10,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 11,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      },
+      {
+        "diagram": 12,
+        "inside": true,
+        "label": "Sơ đồ phóng to",
+        "svg": 1,
+        "duplicateIds": 0,
+        "restored": true,
+        "svgReturned": true
+      }
+    ],
+    "printOverflow": {
+      "width": 1440,
+      "scroll": 1440,
+      "oversized": []
+    }
+  },
+  "prototype": {
+    "cases": [
+      {
+        "screen": "home",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 979,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 357,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 477,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 434,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 766,
+        "content": 928,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 306,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 766,
+        "content": 426,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 383,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 373,
+        "content": 915,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 373,
+        "content": 293,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 373,
+        "content": 413,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "home",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 373,
+        "content": 370,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 741,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 219,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 343,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 308,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 766,
+        "content": 690,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 168,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 766,
+        "content": 292,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 257,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 373,
+        "content": 677,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 373,
+        "content": 155,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 373,
+        "content": 279,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "search",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 373,
+        "content": 244,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 1529,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 85,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 1151,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 249,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 792,
+        "content": 1478,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 34,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 792,
+        "content": 1100,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 198,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 776,
+        "content": 1465,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 373,
+        "content": 21,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 776,
+        "content": 1087,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 373,
+        "content": 185,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 269,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 282,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 269,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 402,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 766,
+        "content": 218,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 231,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 766,
+        "content": 218,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 351,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 373,
+        "content": 208,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 373,
+        "content": 221,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 373,
+        "content": 208,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "auth",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 373,
+        "content": 341,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 503,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 260,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 368,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 503,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 766,
+        "content": 452,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 209,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 766,
+        "content": 317,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 452,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 373,
+        "content": 439,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 373,
+        "content": 196,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 373,
+        "content": 304,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "profile",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 373,
+        "content": 439,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 561,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 298,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 342,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 561,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 766,
+        "content": 510,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 247,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 766,
+        "content": 291,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 510,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 373,
+        "content": 419,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 373,
+        "content": 234,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 373,
+        "content": 278,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "dashboard",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 373,
+        "content": 419,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 591,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 590,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 591,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 784,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 766,
+        "content": 387,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 386,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 766,
+        "content": 387,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 580,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 373,
+        "content": 392,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 373,
+        "content": 391,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 373,
+        "content": 392,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "editor",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 373,
+        "content": 585,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 694,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 694,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 254,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 797,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 766,
+        "content": 643,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 643,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 766,
+        "content": 203,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 746,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 373,
+        "content": 630,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 373,
+        "content": 630,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 373,
+        "content": 190,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "series",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 373,
+        "content": 733,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 867,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 867,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 535,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 964,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 766,
+        "content": 816,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 816,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 766,
+        "content": 484,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 913,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 379,
+        "content": 662,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 379,
+        "content": 662,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 379,
+        "content": 471,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 379,
+        "content": 759,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 658,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 658,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 658,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 731,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 766,
+        "content": 607,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 607,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 766,
+        "content": 607,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 680,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 379,
+        "content": 594,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 379,
+        "content": 594,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 379,
+        "content": 594,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 379,
+        "content": 667,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 1440,
+        "state": "default",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 773,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 1440,
+        "state": "loading",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 773,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 1440,
+        "state": "empty",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 773,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 1440,
+        "state": "error",
+        "client": 1414,
+        "scroll": 1414,
+        "content": 773,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 766,
+        "content": 722,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 768,
+        "state": "loading",
+        "client": 766,
+        "scroll": 766,
+        "content": 722,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 766,
+        "content": 722,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 768,
+        "state": "error",
+        "client": 766,
+        "scroll": 766,
+        "content": 722,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 373,
+        "content": 712,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 373,
+        "content": 712,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 373,
+        "content": 712,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "system",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 373,
+        "content": 712,
+        "images": 0,
+        "unlabelledInputs": []
+      }
+    ],
+    "failedOverflow": [
+      {
+        "screen": "article",
+        "width": 768,
+        "state": "default",
+        "client": 766,
+        "scroll": 792,
+        "content": 1478,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 768,
+        "state": "empty",
+        "client": 766,
+        "scroll": 792,
+        "content": 1100,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 776,
+        "content": 1465,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "article",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 776,
+        "content": 1087,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 379,
+        "content": 662,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 379,
+        "content": 662,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 379,
+        "content": 471,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminArticles",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 379,
+        "content": 759,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 375,
+        "state": "default",
+        "client": 373,
+        "scroll": 379,
+        "content": 594,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 375,
+        "state": "loading",
+        "client": 373,
+        "scroll": 379,
+        "content": 594,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 375,
+        "state": "empty",
+        "client": 373,
+        "scroll": 379,
+        "content": 594,
+        "images": 0,
+        "unlabelledInputs": []
+      },
+      {
+        "screen": "adminTags",
+        "width": 375,
+        "state": "error",
+        "client": 373,
+        "scroll": 379,
+        "content": 667,
+        "images": 0,
+        "unlabelledInputs": []
+      }
+    ],
+    "blank": []
+  },
+  "consoleMessages": [],
+  "httpRequests": []
+}
