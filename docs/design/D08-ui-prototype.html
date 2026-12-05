@@ -1258,7 +1258,7 @@ if article.author_id != current_user.id:
                   </div>
                   <div class="card" style="padding:12px;border-color:#fca5a5;background:#fffafa">
                     <strong>Cảnh báo xác nhận xóa Tag (ADR D01-05)</strong>
-                    <p class="small" style="margin:6px 0 10px">Nhãn <strong>Python</strong> đang gắn trên <strong>12 bài viết công khai</strong>. Xóa nhãn chỉ gỡ liên kết trong <code>article_tags</code>, không xóa bài viết.</p>
+                    <p class="small" style="margin:6px 0 10px">Nhãn <strong>Python</strong> đang gắn trên <strong>12 bài Published chưa xóa trong phạm vi kiểm duyệt, gồm bài đã ẩn</strong>. Không công bố số bài Draft. Xóa nhãn chỉ gỡ liên kết trong <code>article_tags</code>, không xóa bài viết.</p>
                     <button type="button" class="btn btn-sm btn-danger">Tôi hiểu, xác nhận xóa nhãn</button>
                   </div>
                 </div>
@@ -1268,7 +1268,7 @@ if article.author_id != current_user.id:
                 <div class="field">
                   <label for="tagName">Tên hiển thị (trim &amp; kiểm trùng không phân biệt hoa/thường)</label>
                   <input id="tagName" class="input ${isErr?'err':''}" value="${isErr ? '  python  ' : 'FastAPI'}">
-                  ${isErr ? '<div class="err-msg">409 TAG_NAME_CONFLICT: Tên nhãn sau chuẩn hóa "python" đã tồn tại (BR-10).</div>' : ''}
+                  ${isErr ? '<div class="err-msg">409 TAG_NAME_EXISTS: Tên nhãn sau chuẩn hóa "python" đã tồn tại (BR-10).</div>' : ''}
                 </div>
                 <div class="field">
                   <label for="tagColor">Mã màu HEX (#RRGGBB)</label>

@@ -1,5 +1,7 @@
 # DevConnect · Báo cáo thiết kế phần mềm (PA03)
 
+> **Bản nộp PA03 hoàn thiện ngày 05/12/2026:** [Markdown](../submissions/PA03/24120218_24120486_24120245_24120205.md) · [HTML offline](../submissions/PA03/24120218_24120486_24120245_24120205.html). Phần tổng hợp bên dưới được giữ làm nguồn lịch sử; các quyết định ảnh, phạm vi UI và API ở bản nộp thay cho những câu hỏi/nhãn chờ bàn giao cũ.
+
 **Môn học** Nhập môn Công nghệ Phần mềm · **Người tổng hợp** Trần Văn Nguyên, 24120205
 
 **Bản làm việc ngày 03/12/2026** · Đối chiếu mã nguồn tại `develop@4a131b4`.

@@ -1,5 +1,7 @@
 # D10 — API Article, Search, Upload, Series, Tag và Admin
 
+> Bản thiết kế tích hợp để nộp PA03 ngày 05/12/2026 nằm tại [Design Report](../../submissions/PA03/24120218_24120486_24120245_24120205.md), Mục 4–7. Bản đó chốt media_assets/controlled read, scope hồ sơ và các quyết định P01–P07; tài liệu D10 bên dưới giữ lịch sử đề xuất và bàn giao, không thay kết luận của bản nộp.
+
 Owner: Trần Nhật Trường (24120486). Reviewer: Nguyễn Đức Quân; phối hợp Việt/Nguyên.
 Ngày cập nhật: 05/12/2026. Baseline đối chiếu: develop `553eff1`, ADR-0001 và D03 bản `c7e934b`, D04/D05 đã merge qua PR #2/#3; bổ sung đối chiếu [D08 tại dc66176](https://github.com/Ducquanbm2/DevConnect/blob/dc66176ea6b6cd38249ea938d91a722c073c6fd2/docs/design/D08-ui-flow.md) qua PR #6, chưa merge.
 Trạng thái: **Draft / chưa duyệt**, chưa có endpoint nào dưới đây được triển khai trong snapshot. Đây là đề xuất cụ thể để đóng các khoảng trống contract, không xác nhận D03/D05/D14 đã được duyệt. Đọc SYSTEM_DESIGN §4 để biết inventory gốc; tài liệu này đặc tả 18 operation thuộc Trường, không thay Auth hoặc tương tác của người khác.
