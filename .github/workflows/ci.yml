@@ -40,6 +40,7 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
       - run: ruff check .
+      - run: alembic upgrade head
       - run: pytest -v
       - name: Verify readiness against PostgreSQL
         run: |

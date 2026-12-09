@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -20,6 +20,7 @@ class SeriesArticle(Base):
     __tablename__ = "series_articles"
     __table_args__ = (
         UniqueConstraint("series_id", "position", name="uq_series_position"),
+        CheckConstraint("position > 0", name="positive_position"),
     )
 
     series_id: Mapped[int] = mapped_column(

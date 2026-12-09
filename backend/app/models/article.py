@@ -1,6 +1,16 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    desc,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -10,6 +20,15 @@ class Article(Base, TimestampMixin):
     __tablename__ = "articles"
     __table_args__ = (
         CheckConstraint("status IN ('DRAFT', 'PUBLISHED')", name="valid_status"),
+        CheckConstraint("view_count >= 0", name="non_negative_view_count"),
+        Index(
+            "ix_articles_public_feed",
+            "status",
+            "is_hidden",
+            "deleted_at",
+            desc("published_at"),
+            desc("id"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
