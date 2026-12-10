@@ -1,3 +1,5 @@
+import hljs from "highlight.js";
+
 const ALLOWED_TAGS = new Set([
   "p",
   "br",
@@ -26,6 +28,7 @@ const ALLOWED_TAGS = new Set([
   "th",
   "td",
   "span",
+  "input",
 ]);
 
 const MEDIA_PATH_RE =
@@ -39,15 +42,6 @@ export function isSafeUrl(url: string, allowLocalMedia = false): boolean {
   if (allowLocalMedia && MEDIA_PATH_RE.test(trimmed)) return true;
   if (trimmed.startsWith("#")) return true;
   return false;
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 /**
@@ -82,6 +76,14 @@ export function sanitizeHtml(rawHtml: string): string {
           continue;
         }
 
+        if (tag === "input") {
+          const inputType = (el.getAttribute("type") || "").toLowerCase();
+          if (inputType !== "checkbox") {
+            el.remove();
+            continue;
+          }
+        }
+
         for (const attr of Array.from(el.attributes)) {
           const name = attr.name.toLowerCase();
           if (name.startsWith("on")) {
@@ -113,6 +115,10 @@ export function sanitizeHtml(rawHtml: string): string {
             } else {
               el.removeAttribute(attr.name);
             }
+          } else if (tag === "input") {
+            if (!["type", "checked", "disabled"].includes(name)) {
+              el.removeAttribute(attr.name);
+            }
           } else if ((tag === "th" || tag === "td") && name === "align") {
             if (!["left", "center", "right"].includes(attr.value.toLowerCase())) {
               el.removeAttribute(attr.name);
@@ -131,129 +137,46 @@ export function sanitizeHtml(rawHtml: string): string {
 }
 
 /**
- * Client Markdown-to-HTML preview renderer (GFM tables, lists, code blocks) passed through sanitizeHtml.
+ * Sanitize rendered HTML, apply highlight.js syntax highlighting to fenced code blocks,
+ * and re-run sanitizeHtml so NFR-05 guarantees hold end-to-end.
  */
-export function renderMarkdownPreview(markdown: string): string {
-  if (!markdown) return "";
-  const lines = markdown.replace(/\r\n/g, "\n").split("\n");
-  const out: string[] = [];
-  let inCode = false;
-  let codeLang = "";
-  let codeLines: string[] = [];
-  let listType: "ul" | "ol" | null = null;
-  let tableRows: string[][] = [];
+export function highlightAndSanitizeHtml(rawHtml: string): string {
+  const safeInitial = sanitizeHtml(rawHtml);
+  if (!safeInitial) return "";
+  if (typeof window === "undefined" || typeof DOMParser === "undefined") {
+    return safeInitial;
+  }
 
-  const closeList = () => {
-    if (listType) {
-      out.push(`</${listType}>`);
-      listType = null;
-    }
-  };
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(safeInitial, "text/html");
+  const codeBlocks = Array.from(doc.querySelectorAll("pre > code"));
 
-  const renderInline = (line: string): string => {
-    let text = line;
-    text = text.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt, url) => {
-      const safe = isSafeUrl(url, true) ? url : "";
-      return safe ? `<img src="${escapeHtml(safe)}" alt="${escapeHtml(alt)}" />` : escapeHtml(alt);
-    });
-    text = text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, url) => {
-      const safe = isSafeUrl(url, false) ? url : "";
-      return safe ? `<a href="${escapeHtml(safe)}">${escapeHtml(label)}</a>` : escapeHtml(label);
-    });
-    text = text.replace(/`([^`]+)`/g, (_m, code) => `<code>${escapeHtml(code)}</code>`);
-    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-    return text;
-  };
+  for (const codeEl of codeBlocks) {
+    const text = codeEl.textContent || "";
+    if (!text.trim()) continue;
+    const langMatch = /(?:^|\s)language-([a-zA-Z0-9_+-]+)/.exec(codeEl.className || "");
+    const lang = langMatch?.[1]?.toLowerCase();
 
-  const flushTable = () => {
-    if (tableRows.length === 0) return;
-    const [head, maybeSep, ...body] = tableRows;
-    const isSep = maybeSep && maybeSep.every((cell) => /^:?-{2,}:?$/.test(cell.trim()));
-    const bodyRows = isSep ? body : tableRows.slice(1);
-    const thead = `<thead><tr>${head.map((c) => `<th>${renderInline(c.trim())}</th>`).join("")}</tr></thead>`;
-    const tbody = bodyRows.length
-      ? `<tbody>${bodyRows.map((r) => `<tr>${r.map((c) => `<td>${renderInline(c.trim())}</td>`).join("")}</tr>`).join("")}</tbody>`
-      : "";
-    out.push(`<table>${thead}${tbody}</table>`);
-    tableRows = [];
-  };
-
-  for (const line of lines) {
-    if (line.startsWith("```")) {
-      closeList();
-      flushTable();
-      if (!inCode) {
-        inCode = true;
-        codeLang = line.slice(3).trim();
-        codeLines = [];
-      } else {
-        const cls = codeLang ? ` class="language-${escapeHtml(codeLang)}"` : "";
-        out.push(`<pre><code${cls}>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
-        inCode = false;
-        codeLang = "";
+    try {
+      const highlighted =
+        lang && hljs.getLanguage(lang)
+          ? hljs.highlight(text, { language: lang, ignoreIllegals: true })
+          : hljs.highlightAuto(text);
+      codeEl.innerHTML = highlighted.value;
+      const classes = new Set(
+        (codeEl.className || "")
+          .split(/\s+/)
+          .filter((c) => c === "hljs" || c.startsWith("language-"))
+      );
+      classes.add("hljs");
+      if (highlighted.language && !lang) {
+        classes.add(`language-${highlighted.language}`);
       }
-      continue;
-    }
-    if (inCode) {
-      codeLines.push(line);
-      continue;
-    }
-
-    if (line.trim().startsWith("|") && line.trim().endsWith("|")) {
-      closeList();
-      const cells = line.trim().slice(1, -1).split("|");
-      tableRows.push(cells);
-      continue;
-    } else {
-      flushTable();
-    }
-
-    const ulMatch = /^[-*]\s+(.+)$/.exec(line);
-    if (ulMatch) {
-      if (listType !== "ul") {
-        closeList();
-        listType = "ul";
-        out.push("<ul>");
-      }
-      out.push(`<li>${renderInline(ulMatch[1])}</li>`);
-      continue;
-    }
-
-    const olMatch = /^\d+\.\s+(.+)$/.exec(line);
-    if (olMatch) {
-      if (listType !== "ol") {
-        closeList();
-        listType = "ol";
-        out.push("<ol>");
-      }
-      out.push(`<li>${renderInline(olMatch[1])}</li>`);
-      continue;
-    }
-
-    closeList();
-
-    if (line.startsWith("### ")) {
-      out.push(`<h3>${renderInline(line.slice(4))}</h3>`);
-    } else if (line.startsWith("## ")) {
-      out.push(`<h2>${renderInline(line.slice(3))}</h2>`);
-    } else if (line.startsWith("# ")) {
-      out.push(`<h1>${renderInline(line.slice(2))}</h1>`);
-    } else if (line.startsWith("> ")) {
-      out.push(`<blockquote><p>${renderInline(line.slice(2))}</p></blockquote>`);
-    } else if (line.trim() === "---") {
-      out.push("<hr />");
-    } else if (line.trim() === "") {
-      out.push("");
-    } else {
-      out.push(`<p>${renderInline(line)}</p>`);
+      codeEl.className = Array.from(classes).join(" ");
+    } catch {
+      // Keep plain escaped code block if highlight.js throws on unknown input
     }
   }
-  closeList();
-  flushTable();
-  if (inCode) {
-    out.push(`<pre><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
-  }
-  return sanitizeHtml(out.join("\n"));
+
+  return sanitizeHtml(doc.body.innerHTML);
 }
