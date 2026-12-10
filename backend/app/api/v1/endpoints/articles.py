@@ -32,6 +32,8 @@ def list_my_articles(
     response: Response,
     status_filter: Literal["DRAFT", "PUBLISHED"] | None = Query(default=None, alias="status"),
     article_id: int | None = Query(default=None, alias="id", ge=1),
+    q: str = Query(default="", max_length=255),
+    exclude_hidden: bool = Query(default=False),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=50),
     current_user: User = Depends(get_current_user),
@@ -43,6 +45,8 @@ def list_my_articles(
         current_user=current_user,
         status_filter=status_filter,
         article_id=article_id,
+        q=q,
+        exclude_hidden=exclude_hidden,
         page=page,
         page_size=page_size,
     )
