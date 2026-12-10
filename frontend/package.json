@@ -2,6 +2,10 @@
   "name": "devconnect-frontend",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=24.12.0 <25",
+    "npm": ">=11.6.2 <12"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -15,6 +19,7 @@
     "@bytemd/react": "^1.22.0",
     "axios": "^1.7.7",
     "bytemd": "^1.22.0",
+    "highlight.js": "^11.12.0",
     "lucide-react": "^0.454.0",
     "next": "^16.0.0",
     "react": "^19.0.0",
