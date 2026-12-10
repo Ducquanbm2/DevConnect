@@ -1,14 +1,16 @@
-"""Operations & Backup/Restore verification runner for PA04 (T16: Q04, Q05, Q06, Q08)."""
+"""Operations, Backup/Restore & Engineering Quality runner for PA04 (T16: Q04, Q05, Q06, Q08)."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
+import uuid
 from datetime import UTC, datetime
 from io import BytesIO
 from pathlib import Path
@@ -16,14 +18,18 @@ from pathlib import Path
 import httpx
 from PIL import Image
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
 BASE_URL = os.environ.get("DEVCONNECT_BASE_URL", "http://localhost:8080/api/v1")
-FRONTEND_HEALTH_URL = "http://localhost:8080/api/health"
-EVIDENCE_DIR = Path(__file__).resolve().parent.parent / "tasks" / "pa04-evidence" / "t16"
+FRONTEND_HEALTH_URL = os.environ.get("DEVCONNECT_FRONTEND_HEALTH_URL", "http://localhost:8080/api/health")
+EVIDENCE_DIR = ROOT_DIR / "tasks" / "pa04-evidence" / "t16"
 EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def run_cmd(cmd: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(cmd, text=True, encoding="utf-8", capture_output=True, check=check)
+def run_cmd(cmd: list[str], *, check: bool = True, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    merged_env = os.environ.copy()
+    if env:
+        merged_env.update(env)
+    return subprocess.run(cmd, text=True, encoding="utf-8", capture_output=True, check=check, cwd=ROOT_DIR, env=merged_env)
 
 
 def make_png(color: tuple[int, int, int]) -> bytes:
@@ -46,11 +52,59 @@ def wait_healthy(url: str, timeout: int = 60) -> httpx.Response:
     raise RuntimeError(f"Service at {url} did not become healthy within {timeout}s ({last_err})")
 
 
+def get_provenance() -> dict:
+    commit = run_cmd(["git", "rev-parse", "--short", "HEAD"]).stdout.strip()
+    dirty = bool(run_cmd(["git", "status", "--porcelain"]).stdout.strip())
+    diff_raw = subprocess.check_output(
+        ["git", "diff", "HEAD", "--", "backend", "frontend", "nginx", "scripts", ".env.example", ".nvmrc", ".github", "docker-compose.yml"],
+        cwd=ROOT_DIR,
+    )
+    diff_sha = hashlib.sha256(diff_raw).hexdigest()[:12] if diff_raw else "clean"
+    alembic_cur = run_cmd(["docker", "compose", "exec", "-T", "backend", "alembic", "current"]).stdout.strip()
+    docker_ver = run_cmd(["docker", "--version"]).stdout.strip()
+    compose_ver = run_cmd(["docker", "compose", "version"]).stdout.strip()
+    return {
+        "run_id": f"t16-ops-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}",
+        "commit": commit,
+        "git_dirty": dirty,
+        "code_diff_sha256": diff_sha,
+        "executed_at": datetime.now(UTC).isoformat(),
+        "base_url": BASE_URL,
+        "environment": os.environ.get("ENVIRONMENT", "development"),
+        "migration_revision": alembic_cur,
+        "tool_versions": {
+            "python": sys.version.split()[0],
+            "httpx": httpx.__version__,
+            "docker": docker_ver,
+            "docker_compose": compose_ver,
+        },
+    }
+
+
+def check_router_sql_boundary() -> dict:
+    endpoints_dir = ROOT_DIR / "backend" / "app" / "api" / "v1" / "endpoints"
+    forbidden = re.compile(r"\b(db\.query|db\.execute|session\.query|session\.execute)\b")
+    violations: list[str] = []
+    files_checked = 0
+    for py_file in sorted(endpoints_dir.glob("*.py")):
+        files_checked += 1
+        text = py_file.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if forbidden.search(line):
+                violations.append(f"{py_file.name}:{lineno}: {line.strip()}")
+    return {
+        "files_checked": files_checked,
+        "violations_count": len(violations),
+        "violations": violations,
+        "passed": len(violations) == 0,
+    }
+
+
 def main() -> int:
     results: list[dict] = []
-    commit = run_cmd(["git", "rev-parse", "--short", "HEAD"]).stdout.strip()
+    provenance = get_provenance()
+    commit = provenance["commit"]
 
-    # Login User A & Admin
     with httpx.Client(base_url=BASE_URL, timeout=15.0) as client:
         tok_a = client.post(
             "/auth/login", json={"email": "usera@devconnect.vn", "password": "Password123!"}
@@ -114,7 +168,6 @@ def main() -> int:
         )
 
         run_cmd(["docker", "compose", "start", "db"])
-        # Wait db healthy then restart backend & nginx to verify persistence across restarts
         for _ in range(30):
             ps_out = run_cmd(["docker", "compose", "ps", "db"]).stdout
             if "healthy" in ps_out:
@@ -216,6 +269,8 @@ def main() -> int:
         (EVIDENCE_DIR / "sample-logs.json").write_text(
             json.dumps(
                 {
+                    "run_id": provenance["run_id"],
+                    "commit": commit,
                     "access_samples": access_samples,
                     "audit_samples": audit_samples[-2:],
                     "sensitive_absent": sensitive_absent,
@@ -240,42 +295,43 @@ def main() -> int:
         )
         print(f"[Q05] {'PASS' if q05_ok else 'FAIL'}")
 
-        # Q06: Real backup PostgreSQL + /uploads -> restore into isolated DB + dir & verify ACL
-        backup_tmp = EVIDENCE_DIR / "tmp_backup_q06"
-        backup_tmp.mkdir(parents=True, exist_ok=True)
-        dump_file = backup_tmp / "db.dump"
-        uploads_tar = backup_tmp / "uploads.tar.gz"
+        # Q06: Execute deliverable scripts/backup.sh and scripts/restore.sh against isolated DB + dir
+        backup_root = EVIDENCE_DIR / "tmp_backup_q06"
+        shutil.rmtree(backup_root, ignore_errors=True)
+        backup_root.mkdir(parents=True, exist_ok=True)
 
-        dump_proc = subprocess.run(
-            ["docker", "compose", "exec", "-T", "db", "pg_dump", "-U", "devconnect", "-d", "devconnect_db", "-Fc"],
-            capture_output=True,
-            check=True,
+        bash_syntax_ok = (
+            run_cmd(["bash", "-n", "scripts/backup.sh"], check=False).returncode == 0
+            and run_cmd(["bash", "-n", "scripts/restore.sh"], check=False).returncode == 0
         )
-        dump_file.write_bytes(dump_proc.stdout)
+        ps1_text = (ROOT_DIR / "scripts" / "restore.ps1").read_text(encoding="utf-8")
+        ps1_params_ok = all(p in ps1_text for p in ("$TargetDb", "$TargetUploadsDir", "$TargetUploadsVolume"))
 
-        tar_proc = subprocess.run(
-            ["docker", "compose", "exec", "-T", "backend", "tar", "-czf", "-", "-C", "/app", "uploads"],
-            capture_output=True,
-            check=True,
-        )
-        uploads_tar.write_bytes(tar_proc.stdout)
+        run_cmd(["bash", "scripts/backup.sh", str(backup_root), "devconnect_db", "/app/uploads"])
+        backup_dirs = sorted(p for p in backup_root.iterdir() if p.is_dir())
+        assert len(backup_dirs) == 1, f"Expected 1 backup snapshot dir, got {backup_dirs}"
+        snapshot_dir = backup_dirs[0]
+        dump_bytes = (snapshot_dir / "db.dump").stat().st_size
+        uploads_tar_bytes = (snapshot_dir / "uploads.tar.gz").stat().st_size
 
-        # Restore into isolated database devconnect_restore_test and /tmp/q06_restore
-        run_cmd(["docker", "compose", "exec", "-T", "db", "psql", "-U", "devconnect", "-d", "postgres", "-c", "DROP DATABASE IF EXISTS devconnect_restore_test;"])
-        run_cmd(["docker", "compose", "exec", "-T", "db", "psql", "-U", "devconnect", "-d", "postgres", "-c", "CREATE DATABASE devconnect_restore_test;"])
-        subprocess.run(
-            ["docker", "compose", "exec", "-T", "db", "pg_restore", "-U", "devconnect", "-d", "devconnect_restore_test", "--no-owner"],
-            input=dump_file.read_bytes(),
-            capture_output=True,
-            check=True,
+        # Isolated targets
+        isolated_db = "devconnect_restore_test"
+        isolated_uploads = "/tmp/q06_restore_uploads"
+        run_cmd(["docker", "compose", "exec", "-T", "db", "psql", "-U", "devconnect", "-d", "postgres", "-c", f"DROP DATABASE IF EXISTS {isolated_db};"])
+        run_cmd(["docker", "compose", "exec", "-T", "db", "psql", "-U", "devconnect", "-d", "postgres", "-c", f"CREATE DATABASE {isolated_db};"])
+        run_cmd(["docker", "compose", "exec", "-T", "backend", "rm", "-rf", isolated_uploads])
+
+        # Create sentinel in live /app/uploads to verify restore.sh did NOT touch live /app/uploads
+        live_sentinel = f"/app/uploads/.q06_live_sentinel_{uuid.uuid4().hex[:6]}"
+        run_cmd(["docker", "compose", "exec", "-T", "backend", "touch", live_sentinel])
+
+        restore_proc = run_cmd(
+            ["bash", "scripts/restore.sh", str(snapshot_dir), isolated_db, isolated_uploads]
         )
-        run_cmd(["docker", "compose", "exec", "-T", "backend", "sh", "-c", "rm -rf /tmp/q06_restore && mkdir -p /tmp/q06_restore"])
-        subprocess.run(
-            ["docker", "compose", "exec", "-T", "backend", "tar", "-xzf", "-", "-C", "/tmp/q06_restore"],
-            input=uploads_tar.read_bytes(),
-            capture_output=True,
-            check=True,
+        live_sentinel_intact = (
+            run_cmd(["docker", "compose", "exec", "-T", "backend", "test", "-f", live_sentinel], check=False).returncode == 0
         )
+        run_cmd(["docker", "compose", "exec", "-T", "backend", "rm", "-f", live_sentinel])
 
         verify_py = f"""
 import hashlib, json
@@ -283,7 +339,7 @@ from fastapi.testclient import TestClient
 from app.core.config import settings
 from app.main import app
 
-settings.UPLOAD_DIR = "/tmp/q06_restore/uploads"
+settings.UPLOAD_DIR = "{isolated_uploads}"
 with TestClient(app) as c:
     pub_art = c.get("/api/v1/articles/{pub_art['slug']}").status_code
     pub_img = c.get("{up_pub['url']}")
@@ -315,7 +371,7 @@ with TestClient(app) as c:
                 "exec",
                 "-T",
                 "-e",
-                "DATABASE_URL=postgresql+psycopg://devconnect:devconnect_secret@db:5432/devconnect_restore_test",
+                f"DATABASE_URL=postgresql+psycopg://devconnect:devconnect_secret@db:5432/{isolated_db}",
                 "backend",
                 "python",
                 "-c",
@@ -325,14 +381,18 @@ with TestClient(app) as c:
         restore_metrics = json.loads(restore_check_raw)
 
         # Cleanup temporary restore artifacts & Q04/Q06 test articles
-        run_cmd(["docker", "compose", "exec", "-T", "db", "psql", "-U", "devconnect", "-d", "postgres", "-c", "DROP DATABASE IF EXISTS devconnect_restore_test;"])
-        run_cmd(["docker", "compose", "exec", "-T", "backend", "rm", "-rf", "/tmp/q06_restore"])
-        shutil.rmtree(backup_tmp, ignore_errors=True)
+        run_cmd(["docker", "compose", "exec", "-T", "db", "psql", "-U", "devconnect", "-d", "postgres", "-c", f"DROP DATABASE IF EXISTS {isolated_db};"])
+        run_cmd(["docker", "compose", "exec", "-T", "backend", "rm", "-rf", isolated_uploads])
+        shutil.rmtree(backup_root, ignore_errors=True)
         client.delete(f"/articles/{pub_art['id']}?confirm=true", headers={"Authorization": f"Bearer {tok_a}"})
         client.delete(f"/articles/{draft_art['id']}?confirm=true", headers={"Authorization": f"Bearer {tok_a}"})
 
         q06_ok = (
-            restore_metrics["pub_art"] == 200
+            bash_syntax_ok
+            and ps1_params_ok
+            and restore_proc.returncode == 0
+            and live_sentinel_intact
+            and restore_metrics["pub_art"] == 200
             and restore_metrics["pub_sha_ok"] is True
             and restore_metrics["draft_owner"] == 200
             and restore_metrics["draft_sha_ok"] is True
@@ -349,15 +409,22 @@ with TestClient(app) as c:
                 "executed_at": datetime.now(UTC).isoformat(),
                 "commit": commit,
                 "details": {
-                    "dump_bytes": len(dump_proc.stdout),
-                    "uploads_tar_bytes": len(tar_proc.stdout),
+                    "scripts_used": ["scripts/backup.sh", "scripts/restore.sh"],
+                    "ps1_isolated_params_verified": ps1_params_ok,
+                    "bash_syntax_ok": bash_syntax_ok,
+                    "isolated_target_db": isolated_db,
+                    "isolated_target_uploads_dir": isolated_uploads,
+                    "live_uploads_untouched": live_sentinel_intact,
+                    "dump_bytes": dump_bytes,
+                    "uploads_tar_bytes": uploads_tar_bytes,
                     **restore_metrics,
                 },
             }
         )
         print(f"[Q06] {'PASS' if q06_ok else 'FAIL'}")
 
-    # Q08: Architecture, Alembic, Ruff, Pytest on PostgreSQL 15
+    # Q08: Architecture, Alembic, Ruff, Backend Pytest, Clean Frontend Build, Remote CI Status
+    arch_check = check_router_sql_boundary()
     alembic_cur = run_cmd(["docker", "compose", "exec", "-T", "backend", "alembic", "current"]).stdout.strip()
     ruff_proc = run_cmd(["docker", "compose", "exec", "-T", "backend", "ruff", "check", "."], check=False)
     run_cmd(["docker", "compose", "exec", "-T", "db", "psql", "-U", "devconnect", "-d", "postgres", "-c", "DROP DATABASE IF EXISTS devconnect_test;"])
@@ -378,31 +445,89 @@ with TestClient(app) as c:
         ],
         check=False,
     )
-    q08_ok = (
-        "0001_initial_schema (head)" in alembic_cur
+
+    fe_clean_cmd = [
+        "docker",
+        "run",
+        "--rm",
+        "-v",
+        f"{ROOT_DIR / 'frontend'}:/src:ro",
+        "-w",
+        "/tmp/clean-fe",
+        "node:24.12.0-alpine",
+        "sh",
+        "-c",
+        (
+            "cp /src/package.json /src/package-lock.json /src/tsconfig.json "
+            "/src/next.config.mjs /src/postcss.config.mjs /src/tailwind.config.ts /src/eslint.config.mjs /tmp/clean-fe/ && "
+            "cp -a /src/src /tmp/clean-fe/src && "
+            "echo NODE_VER=$(node -v) && echo NPM_VER=$(npm -v) && "
+            "npm ci --ignore-scripts && npm run lint && npm run typecheck && "
+            "NEXT_TELEMETRY_DISABLED=1 npm run build"
+        ),
+    ]
+    fe_proc = run_cmd(fe_clean_cmd, check=False)
+    tsconfig_diff = run_cmd(["git", "diff", "--exit-code", "--", "frontend/tsconfig.json"], check=False)
+
+    node_ver_match = re.search(r"NODE_VER=(v[^\s]+)", fe_proc.stdout)
+    npm_ver_match = re.search(r"NPM_VER=([^\s]+)", fe_proc.stdout)
+    fe_build_ok = fe_proc.returncode == 0 and tsconfig_diff.returncode == 0
+
+    backend_ok = (
+        arch_check["passed"]
+        and "0001_initial_schema (head)" in alembic_cur
         and ruff_proc.returncode == 0
         and pytest_proc.returncode == 0
     )
+
+    # Check whether the exact tested codebase has a verified remote GitHub Actions CI run
+    ci_verified = False
+    ci_note = (
+        "Workspace contains uncommitted local changes on branch feat/pa04-implementation-and-testing; "
+        "remote GitHub Actions CI has not run on this revision."
+        if provenance["git_dirty"]
+        else "Commit not verified against remote GitHub Actions API in offline environment."
+    )
+
+    q08_result = "Đạt" if (backend_ok and fe_build_ok and ci_verified) else ("Bị chặn" if (backend_ok and fe_build_ok and not ci_verified) else "Không đạt")
     results.append(
         {
             "id": "Q08",
-            "result": "Đạt" if q08_ok else "Không đạt",
+            "result": q08_result,
             "executed_at": datetime.now(UTC).isoformat(),
             "commit": commit,
             "details": {
+                "architecture_no_sql_in_routers": arch_check,
                 "alembic_current": alembic_cur,
                 "ruff_passed": ruff_proc.returncode == 0,
+                "pytest_passed": pytest_proc.returncode == 0,
                 "pytest_summary": pytest_proc.stdout.strip().splitlines()[-1] if pytest_proc.stdout else "",
+                "frontend_clean_build": {
+                    "passed": fe_build_ok,
+                    "node_version": node_ver_match.group(1) if node_ver_match else "unknown",
+                    "npm_version": npm_ver_match.group(1) if npm_ver_match else "unknown",
+                    "install_command": "npm ci --ignore-scripts",
+                    "lint_typecheck_build_exit_code": fe_proc.returncode,
+                    "tsconfig_unchanged": tsconfig_diff.returncode == 0,
+                    "failure_tail": (fe_proc.stderr or fe_proc.stdout).strip().splitlines()[-10:] if not fe_build_ok else [],
+                },
+                "ci_for_tested_commit": {
+                    "verified": ci_verified,
+                    "reason": ci_note,
+                },
             },
         }
     )
-    print(f"[Q08] {'PASS' if q08_ok else 'FAIL'}")
+    print(f"[Q08] {q08_result} (backend_ok={backend_ok}, fe_build_ok={fe_build_ok}, ci_verified={ci_verified})")
 
     out_path = EVIDENCE_DIR / "ops-results.json"
-    out_path.write_text(json.dumps({"commit": commit, "cases": results}, ensure_ascii=False, indent=2), encoding="utf-8")
-    failed = [c["id"] for c in results if c["result"] != "Đạt"]
-    print(f"Saved T16 ops results to {out_path}. Failed: {failed}")
-    return 1 if failed else 0
+    out_path.write_text(
+        json.dumps({**provenance, "cases": results}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    non_passing = [f"{c['id']}:{c['result']}" for c in results if c["result"] != "Đạt"]
+    print(f"Saved T16 ops results to {out_path}. Non-passing: {non_passing}")
+    return 1 if any(c["result"] == "Không đạt" for c in results) else 0
 
 
 if __name__ == "__main__":
