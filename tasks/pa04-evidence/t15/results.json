@@ -1,5 +1,9 @@
 {
-  "commit": "34fad12",
+  "run_id": "t15-20261210T023921Z-0d4809",
+  "commit": "1269203",
+  "git_dirty": true,
+  "code_diff_sha256": "c2d97a497362",
+  "executed_at": "2026-12-10T02:39:21.222911+00:00",
   "base_url": "http://localhost:8080",
   "browsers": {
     "chromium": "159.0.8154.6",
@@ -7,8 +11,10 @@
     "msedge": "158.0.4370.61"
   },
   "console_errors": [
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
     "Failed to load resource: the server responded with a status of 404 (Not Found)",
     "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
     "Failed to load resource: the server responded with a status of 409 (Conflict)"
   ],
   "page_errors": [],
@@ -16,8 +22,8 @@
     {
       "id": "VI01",
       "result": "Đạt",
-      "executed_at": "2026-12-09T15:23:31.355479+00:00",
-      "commit": "34fad12",
+      "executed_at": "2026-12-10T02:39:25.172803+00:00",
+      "commit": "1269203",
       "summary": "Form hiển thị lỗi cạnh trường, giữ giá trị hợp lệ và đăng nhập vào /me thành công.",
       "details": {
         "preserved_user": "valid_u",
@@ -27,80 +33,126 @@
     {
       "id": "VI02",
       "result": "Đạt",
-      "executed_at": "2026-12-09T15:23:32.775233+00:00",
-      "commit": "34fad12",
-      "summary": "Tìm kiếm đồng bộ URL q/page, hiển thị đúng kết quả và EmptyState.",
+      "executed_at": "2026-12-10T02:39:32.190110+00:00",
+      "commit": "1269203",
+      "summary": "Tìm từ khóa, lọc Tag >50 mục, phân trang, reset page=1 khi đổi bộ lọc, EmptyState, retry lỗi Tag và regression BUG-04 đều đạt.",
       "details": {
-        "matched": 1
+        "matched": 10,
+        "page2_url": "http://localhost:8080/search?q=FastAPI&page=2",
+        "reset_url": "http://localhost:8080/search?q=FastAPI&tag=fastapi&page=1",
+        "tag_load_more_visible": true,
+        "selected_preserved_on_tag_error": true,
+        "empty_state_visible": true,
+        "bug04_retained_input": "BUG04_KEEP_TYPING"
       }
     },
     {
       "id": "VI03",
       "result": "Đạt",
-      "executed_at": "2026-12-09T15:23:38.584547+00:00",
-      "commit": "34fad12",
-      "summary": "Tạo Draft, upload ảnh, giới hạn 5 Tag, lưu nháp, mở lại và xuất bản thành công.",
+      "executed_at": "2026-12-10T02:39:39.106754+00:00",
+      "commit": "1269203",
+      "summary": "Tạo Draft với ByteMD, upload ảnh, khóa Tag thứ 6 (BR-04), lưu nháp, mở lại giữ nguyên tiêu đề/Markdown/ảnh/Tag, xuất bản và Khách đọc được bài + ảnh.",
       "details": {
-        "published_slug": "ui-editor-test-1796829813"
+        "published_slug": "ui-bytemd-editor-test-1796870372",
+        "initial_tag_count": 50,
+        "sixth_tag_disabled": true,
+        "kept_tags": [
+          "Docker",
+          "FastAPI"
+        ],
+        "reopened_image_loaded": true,
+        "guest_image_loaded": true
       }
     },
     {
       "id": "VI05",
       "result": "Đạt",
-      "executed_at": "2026-12-09T15:23:38.584547+00:00",
-      "commit": "34fad12",
-      "summary": "GFM, code block và XSS sanitize đồng nhất giữa preview Editor và trang đọc bài.",
+      "executed_at": "2026-12-10T02:39:39.106859+00:00",
+      "commit": "1269203",
+      "summary": "Bảng GFM, code block có highlight.js và XSS sanitize đồng nhất giữa ByteMD live preview và trang đọc bài.",
       "details": {
+        "preview_table_count": 1,
+        "preview_hljs_spans": 7,
+        "preview_syntax_color_differs": true,
         "preview_xss": 0,
+        "reader_table_count": 1,
+        "reader_hljs_spans": 7,
+        "reader_syntax_color_differs": true,
         "reader_xss": 0
       }
     },
     {
       "id": "VI04",
-      "result": "Đạt",
-      "executed_at": "2026-12-09T15:24:18.014079+00:00",
-      "commit": "34fad12",
-      "summary": "Responsive 375/768/1440px không tràn ngang trên Chromium/Firefox/Edge; Dialog đóng bằng phím Esc.",
+      "result": "Bị chặn",
+      "executed_at": "2026-12-10T02:40:35.677351+00:00",
+      "commit": "1269203",
+      "summary": "Toàn bộ 6 trang × 3 viewport trên trình duyệt sẵn có không tràn ngang, pre cuộn ngang độc lập và Dialog Tab/Shift+Tab/Esc/trả focus đạt; thiếu phiên bản N-1 của Chrome/Firefox/Edge theo NFR-08.",
       "details": {
+        "routes": [
+          "/",
+          "/search",
+          "/articles/kien-truc-3-tang-voi-fastapi-va-postgresql-15",
+          "/login",
+          "/editor/new",
+          "/dashboard/articles"
+        ],
         "browsers": {
           "chromium": "159.0.8154.6",
           "firefox": "159.0",
           "msedge": "158.0.4370.61"
         },
-        "checks_count": 36
+        "tested_combinations": [
+          "chromium 159.0.8154.6",
+          "firefox 159.0",
+          "msedge 158.0.4370.61"
+        ],
+        "blocked_combinations": [
+          "Chrome (N-1 previous stable version)",
+          "Firefox (N-1 previous stable version)",
+          "Edge (N-1 previous stable version)"
+        ],
+        "checks_count": 54,
+        "code_scroll_375_verified": true,
+        "dialog_tab_wrap": true,
+        "dialog_shift_tab_wrap": true,
+        "dialog_esc_focus_return": true,
+        "all_executed_checks_passed": true
       }
     },
     {
       "id": "VI06",
       "result": "Đạt",
-      "executed_at": "2026-12-09T15:24:22.384082+00:00",
-      "commit": "34fad12",
+      "executed_at": "2026-12-10T02:40:39.795878+00:00",
+      "commit": "1269203",
       "summary": "Trạng thái Vote/Bookmark khôi phục sau reload, xóa sạch khi đăng xuất và điều hướng Khách tới /login?next=.",
       "details": {}
     },
     {
       "id": "NG09_UI",
       "result": "Đạt",
-      "executed_at": "2026-12-09T15:24:24.339081+00:00",
-      "commit": "34fad12",
+      "executed_at": "2026-12-10T02:40:41.779298+00:00",
+      "commit": "1269203",
       "summary": "Form bình luận báo lỗi validation cạnh ô nhập và giữ nguyên nội dung 2.001 ký tự.",
       "details": {}
     },
     {
       "id": "VI07",
       "result": "Đạt",
-      "executed_at": "2026-12-09T15:24:27.798997+00:00",
-      "commit": "34fad12",
-      "summary": "Sắp xếp Series bằng bàn phím thành công và nút Bài trước disabled ở bài đầu.",
+      "executed_at": "2026-12-10T02:40:44.567226+00:00",
+      "commit": "1269203",
+      "summary": "Sắp xếp Series bằng bàn phím thành công, nút Bài trước disabled ở bài đầu, bộ chọn >50 bài tải thêm/tìm kiếm/thử lại giữ nguyên thứ tự Series.",
       "details": {
-        "prev_disabled": true
+        "prev_disabled": true,
+        "series_pool_has_load_more": true,
+        "members_kept_on_error": true,
+        "seeded_published_count": 55
       }
     },
     {
       "id": "VI08",
       "result": "Đạt",
-      "executed_at": "2026-12-09T15:24:31.674771+00:00",
-      "commit": "34fad12",
+      "executed_at": "2026-12-10T02:40:48.305768+00:00",
+      "commit": "1269203",
       "summary": "User thường nhận màn 403; Admin truy cập panel và nhận lỗi inline 409 khi tạo Tag trùng.",
       "details": {
         "dup_msg": "Tên Tag đã tồn tại (không phân biệt hoa/thường)."
