@@ -1,0 +1,371 @@
+{
+  "commit": "34fad12",
+  "base_url": "http://localhost:8080/api/v1",
+  "cases": [
+    {
+      "id": "Q01",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:20.592011+00:00",
+      "commit": "34fad12",
+      "summary": "Đăng ký user thường, chuẩn hóa email lowercase, chặn trùng (409) và chặn role=ADMIN (422).",
+      "details": {
+        "reg_status": 201,
+        "dup_status": 409,
+        "role_status": 422
+      }
+    },
+    {
+      "id": "Q02",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:21.108539+00:00",
+      "commit": "34fad12",
+      "summary": "Argon2 salt riêng cho cùng mật khẩu; sai mật khẩu và inactive trả cùng 401 INVALID_CREDENTIALS.",
+      "details": {
+        "hash_prefixes": [
+          "$argon2id$v=19$m...",
+          "$argon2id$v=19$m..."
+        ],
+        "hashes_distinct": true,
+        "bad_pw_status": 401,
+        "inactive_status": 401
+      }
+    },
+    {
+      "id": "Q03",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:21.591609+00:00",
+      "commit": "34fad12",
+      "summary": "Khách/JWT hết hạn/inactive nhận 401; User thường gọi Admin nhận 403; PATCH /users/me chặn extra role (422).",
+      "details": {
+        "guest_me": 401,
+        "expired_me": 401,
+        "expired_public_route": 401,
+        "inactive_me": 401,
+        "user_admin_route": 403,
+        "patch_ok": 200,
+        "patch_role_forbidden": 422,
+        "admin_ok": 200
+      }
+    },
+    {
+      "id": "TR01",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:21.659542+00:00",
+      "commit": "34fad12",
+      "summary": "Guest đọc được bài Published + syntax block; Draft/Hidden/Deleted vắng trong feed và trả 404.",
+      "details": {
+        "feed_count": 4,
+        "pub_status": 200,
+        "draft_guest": 404,
+        "hidden_guest": 404,
+        "deleted_guest": 404
+      }
+    },
+    {
+      "id": "TR02",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:21.707995+00:00",
+      "commit": "34fad12",
+      "summary": "Tìm kiếm q+tag AND, escape wildcard '%', trang vượt phạm vi trả rỗng và page_size=51 trả 422.",
+      "details": {
+        "search_total": 1,
+        "wildcard_percent_total": 0,
+        "oob_total": 4,
+        "page_size_51": 422
+      }
+    },
+    {
+      "id": "TR03",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:22.009784+00:00",
+      "commit": "34fad12",
+      "summary": "Owner A đọc được Draft + ảnh (200); Guest/User B/Admin đều nhận 404 và không lộ qua search/admin list.",
+      "details": {
+        "owner_art": 200,
+        "owner_img": 200,
+        "guest_art": 404,
+        "guest_img": 404,
+        "userb_art": 404,
+        "userb_img": 404,
+        "admin_art": 404,
+        "admin_img": 404,
+        "search_leaked": 0,
+        "admin_list_has_draft": false
+      }
+    },
+    {
+      "id": "TR04",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:22.220138+00:00",
+      "commit": "34fad12",
+      "summary": "Vòng đời Draft -> Published -> Draft -> Soft Delete đúng chuẩn; B sửa bài A nhận 403.",
+      "details": {
+        "pub": 200,
+        "b_edit": 403,
+        "unpub": 200,
+        "del": 200
+      }
+    },
+    {
+      "id": "TR05",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:22.403522+00:00",
+      "commit": "34fad12",
+      "summary": "Gắn 5 Tag thành công; gửi 6 Tag trả 422 và rollback giữ nguyên 5 Tag cũ.",
+      "details": {
+        "created": 201,
+        "six_tags_status": 422,
+        "remaining_tags": 5
+      }
+    },
+    {
+      "id": "TR06",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:23.246747+00:00",
+      "commit": "34fad12",
+      "summary": "Từ chối sai MIME (415), ảnh hỏng (422) và >5MB qua Nginx (413); không sinh bản ghi rác trong DB.",
+      "details": {
+        "mime_415": 415,
+        "corrupt_422": 422,
+        "oversize_413": 413,
+        "db_delta": 0
+      }
+    },
+    {
+      "id": "TR07",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:23.723767+00:00",
+      "commit": "34fad12",
+      "summary": "Upload PNG/JPEG/WebP thành công; ảnh chặn Guest khi Draft (404) và mở sau Publish (200, nosniff).",
+      "details": {
+        "png": 201,
+        "jpg": 201,
+        "webp": 201,
+        "guest_before": 404,
+        "guest_after": 200
+      }
+    },
+    {
+      "id": "TR08",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:24.368341+00:00",
+      "commit": "34fad12",
+      "summary": "Series từ chối bài B (403), đảo thứ tự atomic, che bài chuyển Draft trên public nhưng giữ membership owner.",
+      "details": {
+        "create": 201,
+        "add_b": 403,
+        "public_count": 1,
+        "owner_members": 2
+      }
+    },
+    {
+      "id": "TR09",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:24.429824+00:00",
+      "commit": "34fad12",
+      "summary": "User B không thể sửa/xóa Series của A (403); A xóa Series thành công và giữ nguyên bài viết.",
+      "details": {
+        "b_delete": 403,
+        "a_delete": 200
+      }
+    },
+    {
+      "id": "TR10",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:24.907521+00:00",
+      "commit": "34fad12",
+      "summary": "Kiểm duyệt hide/unhide/delete, giữ is_hidden sau Draft->Published, chặn stale revision 409.",
+      "details": {
+        "hide": 200,
+        "stale_409": 409,
+        "still_hidden": true,
+        "unhide": 200,
+        "delete": 200
+      }
+    },
+    {
+      "id": "TR11",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:25.037475+00:00",
+      "commit": "34fad12",
+      "summary": "Tạo Tag và chặn trùng tên sau trim/lower với 409 TAG_NAME_EXISTS.",
+      "details": {
+        "create": 201,
+        "dup_409": 409
+      }
+    },
+    {
+      "id": "TR12",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:25.273787+00:00",
+      "commit": "34fad12",
+      "summary": "Xóa Tag 2 pha: đếm đúng 1 bài kiểm duyệt (không lộ Draft), xác nhận sai số trả 409, xóa giữ nguyên bài.",
+      "details": {
+        "phase1_usage": 1,
+        "wrong_409": 409,
+        "delete_200": 200
+      }
+    },
+    {
+      "id": "NG01",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:26.450208+00:00",
+      "commit": "34fad12",
+      "summary": "Bookmark bài P (200), từ chối Draft/Hidden/Deleted (404), Guest nhận 401.",
+      "details": {
+        "save": 200,
+        "draft": 404,
+        "hidden": 404,
+        "deleted": 404,
+        "guest": 401
+      }
+    },
+    {
+      "id": "NG02",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:27.336524+00:00",
+      "commit": "34fad12",
+      "summary": "Lưu bookmark lặp tuần tự & đồng thời đều trả 200 và PostgreSQL giữ đúng 1 dòng duy nhất.",
+      "details": {
+        "seq": [
+          200,
+          200
+        ],
+        "concurrent": [
+          200,
+          200
+        ],
+        "db_count": 1
+      }
+    },
+    {
+      "id": "NG03",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:27.732107+00:00",
+      "commit": "34fad12",
+      "summary": "Bỏ lưu idempotent (200); bài bị ẩn hiển thị article=null và bỏ lưu thành công.",
+      "details": {
+        "unsave_twice": [
+          200,
+          200
+        ],
+        "hidden_article_is_null": true,
+        "unsave_hidden": 200
+      }
+    },
+    {
+      "id": "NG04",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:30.051559+00:00",
+      "commit": "34fad12",
+      "summary": "11 bookmark của A phân trang 10 + 1; B hoàn toàn rỗng (cô lập theo user).",
+      "details": {
+        "p1_len": 10,
+        "p2_len": 1,
+        "total_a": 11,
+        "total_b": 0
+      }
+    },
+    {
+      "id": "NG05",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:30.344346+00:00",
+      "commit": "34fad12",
+      "summary": "Vote +1 bài P (200); từ chối bài Draft/Hidden/Deleted (404) và Guest (401).",
+      "details": {
+        "ok": 200,
+        "draft": 404,
+        "hidden": 404,
+        "deleted": 404,
+        "guest": 401
+      }
+    },
+    {
+      "id": "NG06",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:30.753885+00:00",
+      "commit": "34fad12",
+      "summary": "Chuỗi +1 -> -1 -> 0 trả điểm 1, -1, 0 và xóa sạch dòng trong bảng votes.",
+      "details": {
+        "down_score": -1,
+        "cancel_score": 0,
+        "db_rows_after": 0
+      }
+    },
+    {
+      "id": "NG07",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:30.926975+00:00",
+      "commit": "34fad12",
+      "summary": "Gửi lại cùng value=1 giữ nguyên trạng thái (idempotent); value=2 bị chặn 422.",
+      "details": {
+        "repeat_status": 200,
+        "repeat_score": 1,
+        "invalid_422": 422
+      }
+    },
+    {
+      "id": "NG08",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:31.298299+00:00",
+      "commit": "34fad12",
+      "summary": "A (+1) & B (-1) cho vote_score=0 và viewer_state phản ánh đúng từng người xem.",
+      "details": {
+        "score": 0,
+        "a_vote": 1,
+        "b_vote": -1,
+        "guest_state": null
+      }
+    },
+    {
+      "id": "NG09",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:31.598604+00:00",
+      "commit": "34fad12",
+      "summary": "Bình luận gốc lưu plain text an toàn; khoảng trắng/2001 ký tự trả 422; Draft 404; Guest 401.",
+      "details": {
+        "created": 201,
+        "ws_422": 422,
+        "long_422": 422,
+        "draft_404": 404,
+        "guest_401": 401
+      }
+    },
+    {
+      "id": "NG10",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:32.062422+00:00",
+      "commit": "34fad12",
+      "summary": "Trả lời cấp 2 thành công (201); lọc theo parent_id đúng luồng; parent khác bài trả 404.",
+      "details": {
+        "reply_201": 201,
+        "replies_count": 1,
+        "cross_404": 404
+      }
+    },
+    {
+      "id": "NG11",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:32.464215+00:00",
+      "commit": "34fad12",
+      "summary": "Trả lời vào bình luận cấp 2 bị chặn 400 BUSINESS_RULE_VIOLATION; DB không có cấp 3.",
+      "details": {
+        "level3_status": 400,
+        "db_children_of_c2": 0
+      }
+    },
+    {
+      "id": "NG12",
+      "result": "Đạt",
+      "executed_at": "2026-12-09T15:14:32.717739+00:00",
+      "commit": "34fad12",
+      "summary": "Chủ bài xóa comment người khác nhận 403; xóa dùng logical delete giữ reply; chặn reply cha đã xóa (400); Admin xóa hợp lệ.",
+      "details": {
+        "article_owner_del_403": 403,
+        "author_del_200": 200,
+        "reply_deleted_parent_400": 400,
+        "admin_del_leaf_200": 200
+      }
+    }
+  ]
+}
