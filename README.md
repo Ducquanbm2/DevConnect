@@ -54,29 +54,57 @@ DevConnect/
 
 ## 3. Hướng dẫn Khởi chạy Nhanh (Quick Start)
 
-### Cách 1: Chạy toàn bộ bằng Docker Compose (Khuyên dùng)
+### Cách 1: Chạy toàn bộ Demo qua Nginx bằng Docker Compose (Khuyên dùng)
 ```bash
-# 1. Tạo file .env từ mẫu
+# 1. Tạo file .env từ mẫu (đã cấu hình NEXT_PUBLIC_API_URL=/api/v1 qua Nginx và CORS cho cổng 8080/3000)
 cp .env.example .env
 
-# 2. Khởi chạy PostgreSQL, Backend và Frontend
-docker compose up --build
-```
-* **Frontend:** `http://localhost:3000`
-* **Backend Swagger UI:** `http://localhost:8000/docs`
-* **Health Check API:** `http://localhost:8000/api/v1/health`
+# 2. Khởi chạy PostgreSQL 15, Backend (tự chạy alembic upgrade head), Frontend và Nginx
+docker compose up --build -d
 
-### Cách 2: Chạy Backend & Test ở máy Local
+# 3. Nạp dữ liệu demo (idempotent, chỉ chạy trong development/test)
+docker compose exec backend python -m app.db.seed
+```
+* **Địa chỉ Demo chính thức (qua Nginx Reverse Proxy):** `http://localhost:8080`
+* **Frontend Health Check (qua Nginx):** `http://localhost:8080/api/health`
+* **Backend + PostgreSQL Health Check (qua Nginx):** `http://localhost:8080/api/v1/health` (`200` khi DB sẵn sàng, `503` khi DB ngừng hoạt động)
+* **Migration thủ công (khi cần):** `docker compose exec backend alembic upgrade head`
+* **Debug trực tiếp Backend/Frontend (tùy chọn phát triển local):** `http://localhost:8000/docs` và `http://localhost:3000` (nếu chạy Frontend riêng không qua Nginx, đặt `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1`).
+
+### Cách 2: Chạy Backend & Test ở máy Local (Python 3.11)
 ```bash
 cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# Chạy linter & unit test
+# Chạy linter, migration & unit test
 ruff check .
+alembic upgrade head
 pytest -v
 
 # Chạy dev server
 uvicorn app.main:app --reload --port 8000
 ```
+
+### Cách 3: Kiểm tra & Build Frontend ở máy Local (Node 24.12.0 + npm 11.6.2)
+Dự án cố định phiên bản **Node `24.12.0`** (`.nvmrc`, `frontend/Dockerfile`, `.github/workflows/ci.yml`) kèm **npm `11.6.2`** để đồng bộ `frontend/package-lock.json`.
+```bash
+cd frontend
+npm ci --ignore-scripts
+npm run lint
+npm run typecheck
+npm run build
+```
+
+### Sao lưu và Phục hồi (NFR-12)
+* **Bash (Linux/macOS):**
+  * Sao lưu: `./scripts/backup.sh backups`
+  * Phục hồi vào DB & thư mục/volume tách biệt:
+    `./scripts/restore.sh backups/<timestamp> <target_db> [target_uploads_dir]`
+    (hoặc đặt biến `TARGET_UPLOADS_VOLUME=<volume_name>` khi phục hồi vào Docker volume riêng).
+* **PowerShell (Windows):**
+  * Sao lưu: `./scripts/backup.ps1 -BackupDir backups`
+  * Phục hồi vào DB & thư mục/volume tách biệt:
+    `./scripts/restore.ps1 -BackupPath backups/<timestamp> -TargetDb <target_db> -TargetUploadsDir <target_uploads_dir>`
+    (hoặc truyền `-TargetUploadsVolume <volume_name>`).
