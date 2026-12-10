@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
 import sys
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
@@ -15,11 +17,43 @@ import httpx
 import jwt
 from PIL import Image
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
 BASE_URL = os.environ.get("DEVCONNECT_BASE_URL", "http://localhost:8080/api/v1")
 JWT_SECRET = os.environ.get("JWT_SECRET_KEY", "dev-secret-key-change-in-prod")
 JWT_ALG = os.environ.get("JWT_ALGORITHM", "HS256")
-EVIDENCE_DIR = Path(__file__).resolve().parent.parent / "tasks" / "pa04-evidence" / "t14"
+EVIDENCE_DIR = ROOT_DIR / "tasks" / "pa04-evidence" / "t14"
 EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def get_provenance() -> dict:
+    commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True, cwd=ROOT_DIR).strip()
+    dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True, cwd=ROOT_DIR).strip())
+    diff_raw = subprocess.check_output(
+        ["git", "diff", "HEAD", "--", "backend", "frontend", "nginx", "scripts", ".env.example", ".nvmrc", ".github", "docker-compose.yml"],
+        cwd=ROOT_DIR,
+    )
+    diff_sha = hashlib.sha256(diff_raw).hexdigest()[:12] if diff_raw else "clean"
+    alembic_cur = subprocess.check_output(
+        ["docker", "compose", "exec", "-T", "backend", "alembic", "current"],
+        text=True,
+        cwd=ROOT_DIR,
+    ).strip()
+    py_ver = subprocess.check_output(["python3", "--version"], text=True).strip()
+    return {
+        "run_id": f"t14-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}",
+        "commit": commit,
+        "git_dirty": dirty,
+        "code_diff_sha256": diff_sha,
+        "executed_at": datetime.now(UTC).isoformat(),
+        "base_url": BASE_URL,
+        "environment": os.environ.get("ENVIRONMENT", "development"),
+        "migration_revision": alembic_cur,
+        "seed_accounts": ["usera@devconnect.vn", "userb@devconnect.vn", "inactive@devconnect.vn", "admin@devconnect.vn"],
+        "tool_versions": {
+            "python": py_ver,
+            "httpx": httpx.__version__,
+        },
+    }
 
 
 def psql_scalar(sql: str) -> str:
@@ -484,20 +518,93 @@ def main() -> int:
             {"create": r_s_create.status_code, "add_b": r_s_bad_b.status_code, "public_count": len(s_pub["articles"]), "owner_members": len(s_own["memberships"])},
         )
 
-        # TR09: User B rejected, A deletes series, articles remain
+        # TR09: User B rejected, A deletes series, both component articles remain with exact statuses preserved
+        tr07_slug = r_tr07_art.json()["data"]["slug"]
+        r_b_put_s = client.put(
+            f"/series/{s_id}",
+            headers=auth_headers(tok_b),
+            json={"title": "Hijack Series", "article_ids": [p_b_id]},
+        )
         r_b_del_s = client.delete(f"/series/{s_id}?confirm=true", headers=auth_headers(tok_b))
         r_a_del_s = client.delete(f"/series/{s_id}?confirm=true", headers=auth_headers(tok_a))
+
+        r_series_guest_after = client.get(f"/series/{s_slug}")
+        r_series_owner_after = client.get(f"/series/{s_slug}", headers=auth_headers(tok_a))
+        series_db_count = int(psql_scalar(f"SELECT COUNT(*) FROM series WHERE id = {s_id};"))
+        series_articles_db_count = int(
+            psql_scalar(f"SELECT COUNT(*) FROM series_articles WHERE series_id = {s_id};")
+        )
+
+        # Component 1: tr07 (PUBLISHED) still exists and stays PUBLISHED
+        r_tr07_guest_after = client.get(f"/articles/{tr07_slug}")
+        tr07_after_status = (
+            r_tr07_guest_after.json()["data"]["status"]
+            if r_tr07_guest_after.status_code == 200
+            else None
+        )
+        tr07_after_id = (
+            r_tr07_guest_after.json()["data"]["id"]
+            if r_tr07_guest_after.status_code == 200
+            else None
+        )
+
+        # Component 2: tr05 (moved to DRAFT in TR08) still exists and remains private DRAFT
+        r_tr05_guest_after = client.get(f"/articles/{tr05_slug}")
+        r_tr05_owner_after = client.get(f"/articles/{tr05_slug}", headers=auth_headers(tok_a))
+        tr05_after_status = (
+            r_tr05_owner_after.json()["data"]["status"]
+            if r_tr05_owner_after.status_code == 200
+            else None
+        )
+        tr05_after_id = (
+            r_tr05_owner_after.json()["data"]["id"]
+            if r_tr05_owner_after.status_code == 200
+            else None
+        )
+
+        tr09_checks = {
+            "series_id": s_id,
+            "series_slug": s_slug,
+            "published_article_id": tr07_id,
+            "published_article_slug": tr07_slug,
+            "draft_article_id": tr05_id,
+            "draft_article_slug": tr05_slug,
+            "b_put_status": r_b_put_s.status_code,
+            "b_delete_status": r_b_del_s.status_code,
+            "a_delete_status": r_a_del_s.status_code,
+            "series_guest_after_delete_status": r_series_guest_after.status_code,
+            "series_owner_after_delete_status": r_series_owner_after.status_code,
+            "series_db_rows_after_delete": series_db_count,
+            "series_articles_db_rows_after_delete": series_articles_db_count,
+            "published_article_guest_status": r_tr07_guest_after.status_code,
+            "published_article_id_preserved": tr07_after_id == tr07_id,
+            "published_article_state": tr07_after_status,
+            "draft_article_guest_status": r_tr05_guest_after.status_code,
+            "draft_article_owner_status": r_tr05_owner_after.status_code,
+            "draft_article_id_preserved": tr05_after_id == tr05_id,
+            "draft_article_state": tr05_after_status,
+        }
         tr09_ok = (
-            r_b_del_s.status_code == 403
+            r_b_put_s.status_code == 403
+            and r_b_del_s.status_code == 403
             and r_a_del_s.status_code == 200
-            and client.get(f"/articles/tr07-{suffix}".replace("tr07-", "")).status_code in (200, 404)
-            and client.get(f"/articles/{r_tr07_art.json()['data']['slug']}").status_code == 200
+            and r_series_guest_after.status_code == 404
+            and r_series_owner_after.status_code == 404
+            and series_db_count == 0
+            and series_articles_db_count == 0
+            and r_tr07_guest_after.status_code == 200
+            and tr07_after_id == tr07_id
+            and tr07_after_status == "PUBLISHED"
+            and r_tr05_guest_after.status_code == 404
+            and r_tr05_owner_after.status_code == 200
+            and tr05_after_id == tr05_id
+            and tr05_after_status == "DRAFT"
         )
         record(
             "TR09",
             tr09_ok,
-            "User B không thể sửa/xóa Series của A (403); A xóa Series thành công và giữ nguyên bài viết.",
-            {"b_delete": r_b_del_s.status_code, "a_delete": r_a_del_s.status_code},
+            "User B bị chặn sửa/xóa (403); A xóa Series (200), Series trả 404 và 0 dòng DB, cả 2 bài (PUBLISHED & DRAFT) vẫn tồn tại nguyên trạng thái.",
+            tr09_checks,
         )
 
         # TR10: Admin moderation + hidden persists across Draft->Publish + 409 conflict + delete
@@ -903,9 +1010,10 @@ def main() -> int:
             },
         )
 
+    provenance = get_provenance()
     out_path = EVIDENCE_DIR / "results.json"
     out_path.write_text(
-        json.dumps({"commit": commit, "base_url": BASE_URL, "cases": results}, ensure_ascii=False, indent=2),
+        json.dumps({**provenance, "cases": results}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     failed = [c["id"] for c in results if c["result"] != "Đạt"]
