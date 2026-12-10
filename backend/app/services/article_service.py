@@ -440,6 +440,8 @@ def list_my_articles(
     current_user: User,
     status_filter: Literal["DRAFT", "PUBLISHED"] | None = None,
     article_id: int | None = None,
+    q: str = "",
+    exclude_hidden: bool = False,
     page: int = 1,
     page_size: int = 10,
 ) -> tuple[list[dict], int]:
@@ -466,6 +468,15 @@ def list_my_articles(
     if article_id is not None:
         stmt = stmt.where(Article.id == article_id)
         count_stmt = count_stmt.where(Article.id == article_id)
+    if exclude_hidden:
+        stmt = stmt.where(Article.is_hidden.is_(False))
+        count_stmt = count_stmt.where(Article.is_hidden.is_(False))
+    cleaned_q = q.strip()
+    if cleaned_q:
+        escaped = _escape_like(cleaned_q)
+        pattern = f"%{escaped}%"
+        stmt = stmt.where(Article.title.ilike(pattern, escape="\\"))
+        count_stmt = count_stmt.where(Article.title.ilike(pattern, escape="\\"))
 
     total_items = db.execute(count_stmt).scalar_one()
     offset = (page - 1) * page_size
