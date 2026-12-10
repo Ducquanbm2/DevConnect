@@ -1,9 +1,11 @@
 "use client";
 
-import { use, useCallback, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Edit3, Layers } from "lucide-react";
 import { apiClient, parseApiError } from "@/lib/api";
+import { hydrateAuthenticatedMediaImages } from "@/lib/media";
+import { isSafeUrl } from "@/lib/sanitize";
 import { useAuth } from "@/features/auth/AuthContext";
 import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { ArticleStatusBadge } from "@/components/ArticleStatusBadge";
@@ -24,6 +26,18 @@ export default function ArticleDetailPage({
   const [loading, setLoading] = useState(true);
   const [notFoundState, setNotFoundState] = useState(false);
   const [error, setError] = useState<{ message: string; requestId?: string } | null>(null);
+  const coverContainerRef = useRef<HTMLDivElement>(null);
+
+  const safeCoverUrl =
+    article?.cover_image_url && isSafeUrl(article.cover_image_url, true)
+      ? article.cover_image_url.trim()
+      : null;
+
+  useEffect(() => {
+    const container = coverContainerRef.current;
+    if (!container || !safeCoverUrl) return;
+    return hydrateAuthenticatedMediaImages(container);
+  }, [safeCoverUrl, user?.id]);
 
   const loadArticle = useCallback(async () => {
     try {
@@ -161,6 +175,16 @@ export default function ArticleDetailPage({
         </header>
 
         <div className="mt-6">
+          {safeCoverUrl && (
+            <div ref={coverContainerRef} className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={safeCoverUrl}
+                alt={`Ảnh bìa của ${article.title || "bài viết"}`}
+                className="max-h-96 w-full object-cover"
+              />
+            </div>
+          )}
           <SafeMarkdown html={article.content_html} />
         </div>
 
