@@ -17,6 +17,7 @@ HTML_PATH = ROOT / "submissions" / "PA04" / "24120218_24120486_24120245_24120205
 
 def slugify_heading(text: str) -> str:
     clean = re.sub(r"<[^>]+>", "", text)
+    clean = html.unescape(clean)
     clean = re.sub(r"`([^`]+)`", r"\1", clean)
     clean = unicodedata.normalize("NFKD", clean)
     clean = "".join(ch for ch in clean if not unicodedata.combining(ch))
@@ -72,6 +73,11 @@ def style_result_badges(html_body: str) -> str:
     html_body = re.sub(
         r"<td>\s*Chưa chạy\s*</td>",
         '<td><span class="badge badge-pending">Chưa chạy</span></td>',
+        html_body,
+    )
+    html_body = re.sub(
+        r"<td>\s*Bị chặn\s*</td>",
+        '<td><span class="badge badge-blocked">Bị chặn</span></td>',
         html_body,
     )
     return html_body
@@ -201,6 +207,7 @@ def build_html() -> Path:
     .badge-pass {{ background: #dcfce7; color: #166534; border: 1px solid #86efac; }}
     .badge-fail {{ background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }}
     .badge-pending {{ background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }}
+    .badge-blocked {{ background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }}
     @media (max-width: 720px) {{
       .container {{ padding: 1.25rem; }}
       table {{ display: block; overflow-x: auto; }}
