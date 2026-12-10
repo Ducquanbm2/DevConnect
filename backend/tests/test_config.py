@@ -26,3 +26,24 @@ def test_unknown_environment_is_not_a_development_fallback() -> None:
 @pytest.mark.parametrize("environment", ["development", "test"])
 def test_local_environment_can_use_scaffold_defaults(environment: str) -> None:
     assert Settings(ENVIRONMENT=environment, _env_file=None).ENVIRONMENT == environment
+
+
+def test_cors_preflight_allows_nginx_demo_origin() -> None:
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    cfg = Settings(ENVIRONMENT="development", _env_file=None)
+    assert "http://localhost:8080" in cfg.cors_origin_list
+
+    with TestClient(create_app()) as test_client:
+        res = test_client.options(
+            "/api/v1/auth/login",
+            headers={
+                "Origin": "http://localhost:8080",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type,authorization",
+            },
+        )
+        assert res.status_code == 200
+        assert res.headers.get("access-control-allow-origin") == "http://localhost:8080"
