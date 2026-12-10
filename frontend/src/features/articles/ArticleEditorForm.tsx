@@ -1,15 +1,33 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Code, Eye, ImagePlus, Save, Send, AlertCircle } from "lucide-react";
+import { AlertCircle, ImagePlus, Loader2, RefreshCw, Save, Search, Send, X } from "lucide-react";
 import { apiClient, parseApiError } from "@/lib/api";
-import { renderMarkdownPreview } from "@/lib/sanitize";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ToastContext";
-import { SafeMarkdown } from "@/components/SafeMarkdown";
 import { ModalDialog } from "@/components/ModalDialog";
-import type { ApiResponse, ArticleDetail, PaginatedResponse, Tag, UploadImageResult } from "@/types";
+import type {
+  ApiResponse,
+  ArticleDetail,
+  PaginatedResponse,
+  PaginationMeta,
+  Tag,
+  UploadImageResult,
+} from "@/types";
+
+const ByteMdEditor = dynamic(
+  () => import("@/features/articles/ByteMdEditor").then((mod) => mod.ByteMdEditor),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[460px] items-center justify-center bg-slate-50 text-sm text-slate-500">
+        Đang khởi tạo trình soạn thảo ByteMD...
+      </div>
+    ),
+  }
+);
 
 interface ArticleEditorFormProps {
   initialArticle?: ArticleDetail | null;
@@ -29,12 +47,22 @@ export function ArticleEditorForm({ initialArticle }: ArticleEditorFormProps) {
   const [contentMarkdown, setContentMarkdown] = useState(
     initialArticle?.content_markdown ?? ""
   );
-  const [selectedTagIds, setSelectedTagIds] = useState<number[]>(
-    initialArticle?.tags.map((t) => t.id) ?? []
-  );
+  const [selectedTags, setSelectedTags] = useState<Tag[]>(initialArticle?.tags ?? []);
 
   const [availableTags, setAvailableTags] = useState<Tag[]>([]);
-  const [mobileTab, setMobileTab] = useState<"write" | "preview">("write");
+  const [tagQuery, setTagQuery] = useState("");
+  const [tagMeta, setTagMeta] = useState<PaginationMeta>({
+    page: 1,
+    page_size: 50,
+    total_items: 0,
+    total_pages: 0,
+  });
+  const [tagPage, setTagPage] = useState(1);
+  const [tagsLoading, setTagsLoading] = useState(true);
+  const [tagsLoadingMore, setTagsLoadingMore] = useState(false);
+  const [tagsError, setTagsError] = useState<string | null>(null);
+  const tagReqSeqRef = useRef(0);
+
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -44,25 +72,50 @@ export function ArticleEditorForm({ initialArticle }: ArticleEditorFormProps) {
   const [dirty, setDirty] = useState(false);
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
 
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    let active = true;
-    const loadTags = async () => {
-      try {
-        const res = await apiClient.get<PaginatedResponse<Tag>>("/tags?page=1&page_size=50");
-        if (active) setAvailableTags(res.data.data);
-      } catch {
-        // Keep empty list on failure
+  const fetchTags = useCallback(async (q: string, page: number, append: boolean) => {
+    const seq = ++tagReqSeqRef.current;
+    if (append) {
+      setTagsLoadingMore(true);
+    } else {
+      setTagsLoading(true);
+    }
+    setTagsError(null);
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        page_size: "50",
+      });
+      if (q.trim()) params.set("q", q.trim());
+      const res = await apiClient.get<PaginatedResponse<Tag>>(`/tags?${params.toString()}`);
+      if (seq !== tagReqSeqRef.current) return;
+      const incoming = res.data.data;
+      setAvailableTags((prev) => {
+        if (!append) return incoming;
+        const seen = new Set(prev.map((t) => t.id));
+        return [...prev, ...incoming.filter((t) => !seen.has(t.id))];
+      });
+      setTagMeta(res.data.meta);
+      setTagPage(page);
+    } catch (err) {
+      if (seq !== tagReqSeqRef.current) return;
+      setTagsError(parseApiError(err).message);
+    } finally {
+      if (seq === tagReqSeqRef.current) {
+        setTagsLoading(false);
+        setTagsLoadingMore(false);
       }
-    };
-    void loadTags();
-    return () => {
-      active = false;
-    };
+    }
   }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void fetchTags(tagQuery, 1, false);
+    }, tagQuery ? 200 : 0);
+    return () => window.clearTimeout(timer);
+  }, [tagQuery, fetchTags]);
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -98,36 +151,22 @@ export function ArticleEditorForm({ initialArticle }: ArticleEditorFormProps) {
     );
   }
 
-  const toggleTag = (tagId: number) => {
+  const selectedTagIds = selectedTags.map((t) => t.id);
+  const selectedIdSet = new Set(selectedTagIds);
+  const hasMoreTags = tagPage < tagMeta.total_pages;
+
+  const toggleTag = (tag: Tag) => {
     setDirty(true);
-    setSelectedTagIds((prev) => {
-      if (prev.includes(tagId)) {
-        return prev.filter((id) => id !== tagId);
+    setSelectedTags((prev) => {
+      if (prev.some((t) => t.id === tag.id)) {
+        return prev.filter((t) => t.id !== tag.id);
       }
       if (prev.length >= 5) {
         showToast("Mỗi bài viết chỉ được gắn tối đa 5 Tag (BR-04).", "error");
         return prev;
       }
-      return [...prev, tagId];
+      return [...prev, tag];
     });
-  };
-
-  const insertAtCursor = (snippet: string) => {
-    const el = textareaRef.current;
-    if (!el) {
-      setContentMarkdown((prev) => prev + snippet);
-      setDirty(true);
-      return;
-    }
-    const start = el.selectionStart ?? contentMarkdown.length;
-    const end = el.selectionEnd ?? contentMarkdown.length;
-    const next = contentMarkdown.slice(0, start) + snippet + contentMarkdown.slice(end);
-    setContentMarkdown(next);
-    setDirty(true);
-    window.setTimeout(() => {
-      el.focus();
-      el.setSelectionRange(start + snippet.length, start + snippet.length);
-    }, 0);
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -157,7 +196,12 @@ export function ArticleEditorForm({ initialArticle }: ArticleEditorFormProps) {
         }
       );
       const imageUrl = res.data.data.url;
-      insertAtCursor(`\n![${file.name}](${imageUrl})\n`);
+      setContentMarkdown((prev) => {
+        if (!prev) return `![${file.name}](${imageUrl})\n`;
+        const sep = prev.endsWith("\n\n") ? "" : prev.endsWith("\n") ? "\n" : "\n\n";
+        return `${prev}${sep}![${file.name}](${imageUrl})\n`;
+      });
+      setDirty(true);
       if (!coverImageUrl.trim()) {
         setCoverImageUrl(imageUrl);
       }
@@ -183,7 +227,6 @@ export function ArticleEditorForm({ initialArticle }: ArticleEditorFormProps) {
       }
       if (!contentMarkdown.trim()) {
         setContentError("Bài viết xuất bản phải có nội dung Markdown.");
-        textareaRef.current?.focus();
         return;
       }
     }
@@ -216,7 +259,6 @@ export function ArticleEditorForm({ initialArticle }: ArticleEditorFormProps) {
       }
     } catch (err) {
       const parsed = parseApiError(err);
-      // Keep client content intact on 401 or network errors
       if (parsed.status === 401) {
         setFormError(
           "Phiên đăng nhập đã hết hạn. Nội dung của bạn vẫn được giữ trên màn hình, vui lòng đăng nhập lại."
@@ -237,7 +279,7 @@ export function ArticleEditorForm({ initialArticle }: ArticleEditorFormProps) {
             {initialArticle ? "Chỉnh sửa bài viết" : "Viết bài kỹ thuật mới"}
           </h1>
           <p className="text-sm text-slate-600">
-            Hỗ trợ GFM Markdown, syntax highlighting và tải ảnh an toàn tối đa 5 MB.
+            Soạn thảo với ByteMD (GFM, live preview, syntax highlighting) và tải ảnh an toàn tối đa 5 MB.
           </p>
         </div>
 
@@ -327,69 +369,142 @@ export function ArticleEditorForm({ initialArticle }: ArticleEditorFormProps) {
           />
         </div>
 
-        {/* Tag Multi-Select (BR-04 max 5) */}
-        <div className="md:col-span-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold text-brand-900">
-              Chọn Tag ({selectedTagIds.length}/5)
-            </span>
-            <span className="text-xs text-slate-500">Tối đa 5 Tag mỗi bài viết</span>
+        {/* Tag Multi-Select (BR-04 max 5, searchable & paginated > 50 tags) */}
+        <div className="space-y-3 md:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="text-sm font-semibold text-brand-900">
+                Chọn Tag ({selectedTags.length}/5)
+              </span>
+              <span className="ml-2 text-xs text-slate-500">
+                Tối đa 5 Tag mỗi bài viết
+                {tagMeta.total_items > 0 && ` · Đang hiển thị ${availableTags.length}/${tagMeta.total_items}`}
+              </span>
+            </div>
+            <div className="relative w-full sm:w-64">
+              <label htmlFor="editor-tag-search" className="sr-only">
+                Tìm kiếm Tag
+              </label>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                id="editor-tag-search"
+                type="search"
+                value={tagQuery}
+                onChange={(e) => setTagQuery(e.target.value)}
+                placeholder="Tìm Tag để gắn..."
+                className="w-full rounded-lg border border-slate-300 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:border-brand-600 focus:bg-white"
+              />
+            </div>
           </div>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {availableTags.map((tag) => {
-              const selected = selectedTagIds.includes(tag.id);
-              const disabled = !selected && selectedTagIds.length >= 5;
-              return (
+
+          {/* Always preserve & show selected tags */}
+          {selectedTags.length > 0 && (
+            <div
+              data-testid="selected-tags-summary"
+              className="flex flex-wrap items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50/70 p-2.5"
+            >
+              <span className="mr-1 text-xs font-semibold text-brand-900">Đã chọn:</span>
+              {selectedTags.map((tag) => (
                 <button
-                  key={tag.id}
+                  key={`selected-${tag.id}`}
                   type="button"
-                  disabled={disabled}
-                  aria-pressed={selected}
-                  onClick={() => toggleTag(tag.id)}
-                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                    selected
-                      ? "border-brand-600 bg-brand-600 text-white"
-                      : "border-slate-300 bg-white text-slate-700 hover:border-brand-500 disabled:cursor-not-allowed disabled:opacity-45"
-                  }`}
+                  onClick={() => toggleTag(tag)}
+                  aria-label={`Bỏ chọn Tag ${tag.name}`}
+                  className="inline-flex items-center gap-1 rounded-full bg-brand-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-700"
                 >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: selected ? "#FFFFFF" : tag.color_hex }}
-                  />
                   {tag.name}
+                  <X className="h-3 w-3" />
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
+
+          {tagsError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+            >
+              <span>Không tải được danh sách Tag: {tagsError}</span>
+              <button
+                type="button"
+                onClick={() =>
+                  void fetchTags(
+                    tagQuery,
+                    tagPage > 1 && availableTags.length > 0 ? tagPage : 1,
+                    tagPage > 1 && availableTags.length > 0
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1 font-semibold text-rose-800 hover:bg-rose-100"
+              >
+                <RefreshCw className="h-3 w-3" />
+                Thử lại
+              </button>
+            </div>
+          )}
+
+          {tagsLoading ? (
+            <div className="flex items-center gap-2 text-xs text-slate-500">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Đang tải danh sách Tag...
+            </div>
+          ) : availableTags.length === 0 && !tagsError ? (
+            <p className="text-xs text-slate-500">Không tìm thấy Tag phù hợp.</p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {availableTags.map((tag) => {
+                const selected = selectedIdSet.has(tag.id);
+                const disabled = !selected && selectedTags.length >= 5;
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={selected}
+                    onClick={() => toggleTag(tag)}
+                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                      selected
+                        ? "border-brand-600 bg-brand-600 text-white"
+                        : "border-slate-300 bg-white text-slate-700 hover:border-brand-500 disabled:cursor-not-allowed disabled:opacity-45"
+                    }`}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: selected ? "#FFFFFF" : tag.color_hex }}
+                    />
+                    {tag.name}
+                  </button>
+                );
+              })}
+
+              {hasMoreTags && (
+                <button
+                  type="button"
+                  disabled={tagsLoadingMore}
+                  onClick={() => void fetchTags(tagQuery, tagPage + 1, true)}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-brand-500/50 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-100 disabled:opacity-60"
+                >
+                  {tagsLoadingMore ? (
+                    <>
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Đang tải thêm...
+                    </>
+                  ) : (
+                    "Tải thêm Tag"
+                  )}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Markdown Editor Toolbar + Split / Tabbed Pane */}
+      {/* ByteMD Editor + Upload Bar */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-brand-50 px-4 py-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => insertAtCursor("\n## Tiêu đề mục\n")}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              H2
-            </button>
-            <button
-              type="button"
-              onClick={() => insertAtCursor("**chữ đậm**")}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-            >
-              B
-            </button>
-            <button
-              type="button"
-              onClick={() => insertAtCursor("\n```python\nprint('DevConnect')\n```\n")}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <Code className="h-3.5 w-3.5" />
-              Code
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-brand-900">
+              Nội dung Markdown (ByteMD + GFM + Syntax Highlighting)
+            </span>
             <input
               ref={fileInputRef}
               type="file"
@@ -407,28 +522,7 @@ export function ArticleEditorForm({ initialArticle }: ArticleEditorFormProps) {
               {uploading ? "Đang tải ảnh..." : "Tải ảnh lên"}
             </button>
           </div>
-
-          <div className="flex items-center gap-1 lg:hidden">
-            <button
-              type="button"
-              onClick={() => setMobileTab("write")}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                mobileTab === "write" ? "bg-brand-600 text-white" : "text-slate-600"
-              }`}
-            >
-              Viết
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileTab("preview")}
-              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold ${
-                mobileTab === "preview" ? "bg-brand-600 text-white" : "text-slate-600"
-              }`}
-            >
-              <Eye className="h-3.5 w-3.5" />
-              Xem trước
-            </button>
-          </div>
+          <span className="text-xs text-slate-500">Hỗ trợ PNG/JPEG/WebP ≤ 5 MB</span>
         </div>
 
         {uploadError && (
@@ -437,48 +531,25 @@ export function ArticleEditorForm({ initialArticle }: ArticleEditorFormProps) {
           </div>
         )}
 
-        <div className="grid lg:grid-cols-2 lg:divide-x lg:divide-slate-200">
-          <div className={`${mobileTab === "write" ? "block" : "hidden lg:block"} p-4`}>
-            <label htmlFor="article-content-input" className="sr-only">
-              Nội dung Markdown
-            </label>
-            <textarea
-              ref={textareaRef}
-              id="article-content-input"
-              rows={18}
-              value={contentMarkdown}
-              aria-invalid={Boolean(contentError)}
-              aria-describedby={contentError ? "article-content-error" : undefined}
-              onChange={(e) => {
-                setContentMarkdown(e.target.value);
-                setDirty(true);
-              }}
-              placeholder="# Bắt đầu viết nội dung Markdown tại đây..."
-              className="w-full resize-y rounded-xl border border-slate-200 p-3 font-mono text-sm text-slate-900"
-            />
-            {contentError && (
-              <p id="article-content-error" role="alert" className="mt-1.5 text-xs text-rose-700">
-                {contentError}
-              </p>
-            )}
-          </div>
+        <ByteMdEditor
+          value={contentMarkdown}
+          onChange={(nextVal) => {
+            setContentMarkdown(nextVal);
+            setDirty(true);
+            if (contentError && nextVal.trim()) setContentError(null);
+          }}
+          onImageUploaded={(url) => {
+            if (!coverImageUrl.trim()) setCoverImageUrl(url);
+            setDirty(true);
+          }}
+          onUploadError={(msg) => setUploadError(msg)}
+        />
 
-          <div
-            data-testid="editor-preview"
-            className={`${mobileTab === "preview" ? "block" : "hidden lg:block"} max-h-[540px] overflow-y-auto bg-slate-50/50 p-5`}
-          >
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Xem trước trực tiếp
-            </p>
-            {contentMarkdown.trim() ? (
-              <SafeMarkdown html={renderMarkdownPreview(contentMarkdown)} />
-            ) : (
-              <p className="text-sm italic text-slate-400">
-                Nội dung xem trước sẽ hiển thị tại đây...
-              </p>
-            )}
-          </div>
-        </div>
+        {contentError && (
+          <p id="article-content-error" role="alert" className="border-t border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700">
+            {contentError}
+          </p>
+        )}
       </div>
 
       {/* Sticky action bar */}
