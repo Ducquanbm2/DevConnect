@@ -2,7 +2,7 @@ import axios, { AxiosError } from "axios";
 
 export const TOKEN_STORAGE_KEY = "devconnect_access_token";
 
-const API_BASE_URL =
+export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "/api/v1";
 
 export const apiClient = axios.create({
