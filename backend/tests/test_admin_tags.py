@@ -142,3 +142,41 @@ def test_admin_moderation_revision_and_tag_two_phase_delete(
         ).status_code
         == 200
     )
+
+
+def test_public_tags_pagination_and_search_over_50(
+    client: TestClient, db_session: Session
+) -> None:
+    from app.models.tag import Tag
+
+    tags = [
+        Tag(
+            name=f"Topic {i:02d}" if i != 55 else "100%_Special_Topic",
+            normalized_name=f"topic {i:02d}" if i != 55 else "100%_special_topic",
+            slug=f"topic-{i:02d}" if i != 55 else "100-special-topic",
+            color_hex="#3B82F6",
+        )
+        for i in range(1, 56)
+    ]
+    db_session.add_all(tags)
+    db_session.commit()
+
+    p1 = client.get("/api/v1/tags?page=1&page_size=50")
+    assert p1.status_code == 200
+    assert len(p1.json()["data"]) == 50
+    assert p1.json()["meta"]["total_items"] == 55
+    assert p1.json()["meta"]["total_pages"] == 2
+
+    p2 = client.get("/api/v1/tags?page=2&page_size=50")
+    assert p2.status_code == 200
+    assert len(p2.json()["data"]) == 5
+
+    assert client.get("/api/v1/tags?page=1&page_size=51").status_code == 422
+
+    search_p2 = client.get("/api/v1/tags?q=topic%2054&page=1&page_size=50")
+    assert search_p2.status_code == 200
+    assert [t["slug"] for t in search_p2.json()["data"]] == ["topic-54"]
+
+    escaped = client.get("/api/v1/tags?q=100%25_Special&page=1&page_size=50")
+    assert escaped.status_code == 200
+    assert [t["slug"] for t in escaped.json()["data"]] == ["100-special-topic"]
