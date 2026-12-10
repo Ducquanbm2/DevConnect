@@ -1,34 +1,54 @@
 {
-  "executed_at": "2026-12-09T15:14:06.795539+00:00",
+  "run_id": "t16-perf-20261210T023920Z-f6c0b1",
+  "commit": "1269203",
+  "git_dirty": true,
+  "code_diff_sha256": "c2d97a497362",
+  "executed_at": "2026-12-10T02:39:20.970124+00:00",
+  "base_url": "http://localhost:8080/api/v1",
+  "migration_revision": "0001_initial_schema (head)",
+  "machine_specs": {
+    "os": "Linux 7.0.0-44-generic",
+    "machine": "x86_64",
+    "cpu_model": "AMD Ryzen 5 5500U with Radeon Graphics",
+    "cpu_cores": 12,
+    "ram_gb": 14.96,
+    "docker": "Docker version 29.10.1, build c48360f"
+  },
   "concurrent_users": 20,
   "public_articles_count": 1004,
   "total_requests": 600,
+  "total_errors": 0,
+  "overall_error_rate_pct": 0.0,
   "overall_within_2s_pct": 100.0,
   "threshold_pct": 95.0,
+  "result": "Đạt",
   "passed": true,
   "flows": {
     "list": {
       "requests": 200,
       "errors": 0,
-      "p50_ms": 262.11,
-      "p95_ms": 347.14,
-      "max_ms": 408.16,
+      "error_rate_pct": 0.0,
+      "p50_ms": 163.24,
+      "p95_ms": 230.99,
+      "max_ms": 323.24,
       "within_2s_pct": 100.0
     },
     "detail": {
       "requests": 200,
       "errors": 0,
-      "p50_ms": 277.06,
-      "p95_ms": 350.9,
-      "max_ms": 457.5,
+      "error_rate_pct": 0.0,
+      "p50_ms": 179.99,
+      "p95_ms": 261.3,
+      "max_ms": 309.01,
       "within_2s_pct": 100.0
     },
     "search": {
       "requests": 200,
       "errors": 0,
-      "p50_ms": 263.67,
-      "p95_ms": 351.04,
-      "max_ms": 409.27,
+      "error_rate_pct": 0.0,
+      "p50_ms": 171.22,
+      "p95_ms": 234.45,
+      "max_ms": 282.26,
       "within_2s_pct": 100.0
     }
   }
