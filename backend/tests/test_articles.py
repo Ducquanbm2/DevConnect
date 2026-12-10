@@ -191,3 +191,81 @@ def test_search_filter_pagination_and_wildcard_escape(
 
     # page_size=51 -> 422
     assert client.get("/api/v1/articles?page_size=51").status_code == 422
+
+
+def test_my_articles_pagination_search_and_exclude_hidden_over_50(
+    client: TestClient, db_session: Session
+) -> None:
+    from app.models.article import Article
+
+    tok_a, _tok_b, _tok_admin, _tag_ids = _setup_users_and_tags(db_session)
+    author = db_session.query(User).filter(User.username == "usera").one()
+
+    bulk = []
+    for i in range(1, 56):
+        title = f"Published Series Candidate {i:02d}" if i != 55 else "100%_Edge_Candidate_55"
+        bulk.append(
+            Article(
+                author_id=author.id,
+                title=title,
+                slug=f"pub-cand-{i:02d}",
+                content_markdown=f"Body {i}",
+                status="PUBLISHED",
+                is_hidden=False,
+            )
+        )
+    for j in range(1, 3):
+        bulk.append(
+            Article(
+                author_id=author.id,
+                title=f"Hidden Article {j}",
+                slug=f"hidden-cand-{j}",
+                content_markdown="Hidden",
+                status="PUBLISHED",
+                is_hidden=True,
+            )
+        )
+    bulk.append(
+        Article(
+            author_id=author.id,
+            title="Draft Candidate",
+            slug="draft-cand-1",
+            content_markdown="Draft",
+            status="DRAFT",
+            is_hidden=False,
+        )
+    )
+    db_session.add_all(bulk)
+    db_session.commit()
+
+    p1 = client.get(
+        "/api/v1/me/articles?status=PUBLISHED&exclude_hidden=true&page=1&page_size=50",
+        headers={"Authorization": f"Bearer {tok_a}"},
+    )
+    assert p1.status_code == 200
+    assert len(p1.json()["data"]) == 50
+    assert p1.json()["meta"]["total_items"] == 55
+    assert p1.json()["meta"]["total_pages"] == 2
+    assert all(not item["is_hidden"] for item in p1.json()["data"])
+
+    p2 = client.get(
+        "/api/v1/me/articles?status=PUBLISHED&exclude_hidden=true&page=2&page_size=50",
+        headers={"Authorization": f"Bearer {tok_a}"},
+    )
+    assert p2.status_code == 200
+    assert len(p2.json()["data"]) == 5
+
+    assert (
+        client.get(
+            "/api/v1/me/articles?status=PUBLISHED&page_size=51",
+            headers={"Authorization": f"Bearer {tok_a}"},
+        ).status_code
+        == 422
+    )
+
+    found = client.get(
+        "/api/v1/me/articles?status=PUBLISHED&exclude_hidden=true&q=100%25_Edge&page=1&page_size=50",
+        headers={"Authorization": f"Bearer {tok_a}"},
+    )
+    assert found.status_code == 200
+    assert [item["slug"] for item in found.json()["data"]] == ["pub-cand-55"]
