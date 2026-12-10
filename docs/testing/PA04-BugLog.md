@@ -1,10 +1,111 @@
 # PA04 — Nhật ký Lỗi và Kiểm thử lại (`T17`)
 
-Tài liệu ghi nhận các lỗi thực tế phát hiện trong quá trình tích hợp và chạy kiểm thử (`T14`–`T16`) trên stack Docker Compose + Nginx + PostgreSQL 15, cùng kết quả kiểm thử lại (`retest`) sau khi sửa.
+Tài liệu ghi nhận đầy đủ các lỗi thực tế phát hiện trong quá trình tích hợp và kiểm thử (`T14`–`T16`) ban đầu trên `34fad12` / `1269203` cũng như đợt rà soát khắc phục sau chấm PA04 (`1269203-dirty`, `code_diff_sha256: c2d97a497362`). Mỗi lỗi đều lưu đủ chuỗi 5 thành phần: **Lần phát hiện → Kết quả thất bại → Thay đổi khắc phục → Lần retest → Regression liên quan**.
 
-| Mã lỗi | Mức độ | Phân hệ / Tệp | Ca bị ảnh hưởng | Mô tả lỗi & Nguyên nhân gốc | Hướng xử lý & Kiểm thử lại | Trạng thái |
-|---|---|---|---|---|---|---|
-| **BUG-01** | **High** | Seed dữ liệu (`backend/app/db/seed.py`) | Toàn bộ ca đăng nhập (`Q02`, `Q03`, `TR03–TR12`, `VI01–VI08`, `NG01–NG12`) | Tài khoản seed ban đầu dùng tên miền `@devconnect.local`. Khi kiểm thử thật qua API, `email-validator` 2.4.0 (`EmailStr`) từ chối `.local` vì là tên miền dành riêng (RFC 6762), trả `422 VALIDATION_ERROR` khi gọi `POST /api/v1/auth/login`. | Đổi toàn bộ email seed và fixture kiểm thử sang tên miền hợp lệ `@devconnect.vn` (`usera@devconnect.vn`, `userb@devconnect.vn`, `inactive@devconnect.vn`, `admin@devconnect.vn`). Chạy lại `alembic downgrade/upgrade`, `seed` và chạy lại `T14`: đăng nhập thành công `200 OK`, `25/27` ca đạt ngay ở lần chạy kế tiếp. | **Đã sửa & Retest Đạt** |
-| **BUG-02** | **Low** *(Test Script)* | Runner `scripts/run_pa04_t14_api.py` | `TR03`, `TR07` | Backend trả về `url = "/api/v1/media/{uuid}"`, nhưng script `T14` dùng `httpx.Client(base_url=".../api/v1")` gọi trực tiếp chuỗi URL này khiến đường dẫn thành `/api/v1/api/v1/media/{uuid}` (`404`). | Chuẩn hóa đường dẫn tương đối (`removeprefix("/api/v1")`) trong script kiểm thử. Chạy lại `T14`: cả `TR03` và `TR07` đều đạt (`27/27 Đạt`). | **Đã sửa & Retest Đạt** |
-| **BUG-03** | **High** | Upload Media (`backend/app/services/media_service.py`) | `VI03`, `TR06` | Khi người dùng tải lên tệp PNG có CRC bị hỏng (`bad header checksum in b'IDAT'`), hàm `Image.verify()` của Pillow ném ra `SyntaxError` (không kế thừa từ `OSError`/`ValueError`), dẫn tới `500 Internal Server Error` thay vì `422 IMAGE_INVALID`. | Bổ sung `SyntaxError` và `EOFError` vào khối `except` của `media_service.upload_image` để trả về `422 IMAGE_INVALID` đúng contract, đồng thời thêm regression test vào `backend/tests/test_uploads.py`. | **Đã sửa & Retest Đạt** |
-| **BUG-04** | **Medium** | Trang Tìm kiếm (`frontend/src/app/search/page.tsx`) | `VI02` | `useEffect` gọi `setInputQ(urlQ)` sau khi `await` fetch xong, gây race condition ghi đè lên nội dung người dùng vừa nhập nếu người dùng gõ từ khóa mới khi request cũ chưa phản hồi xong. | Tách `SearchResults` với `key={`${urlQ}|${urlTag}|${urlPage}`}`, bỏ `setInputQ(urlQ)` bất đồng bộ sau `await` và chỉ cập nhật `inputQ` khi người dùng nhập hoặc điều hướng. Chạy lại toàn bộ suite UI `T15` trên commit `34fad12`: `VI02` và `9/9` ca UI đều **Đạt** (`Failed: []`). | **Đã sửa & Retest Đạt** |
+---
+
+## Bảng tổng hợp lỗi
+
+| Mã lỗi | Mức độ | Phân hệ / Tệp | Ca bị ảnh hưởng | Trạng thái |
+|---|---|---|---|---|
+| **BUG-01** | High | Seed dữ liệu (`backend/app/db/seed.py`) | `Q02`, `Q03`, `TR03–TR12`, `VI01–VI08`, `NG01–NG12` | Đã đóng & Retest Đạt |
+| **BUG-02** | Low *(Test Runner)* | `scripts/run_pa04_t14_api.py` | `TR03`, `TR07` | Đã đóng & Retest Đạt |
+| **BUG-03** | High | `backend/app/services/media_service.py` | `TR06`, `VI03` | Đã đóng & Retest Đạt |
+| **BUG-04** | Medium | `frontend/src/app/search/page.tsx` | `VI02` | Đã đóng & Retest Đạt |
+| **BUG-05** | High | `.env.example`, `backend/app/core/config.py`, `docker-compose.yml`, `backend/Dockerfile`, `frontend/src/lib/media.ts` | `Q04`, `Q01–Q03`, `TR03`, `TR07`, `VI01–VI08` | Đã đóng & Retest Đạt |
+| **BUG-06** | High | `.nvmrc`, `frontend/Dockerfile`, `.github/workflows/ci.yml`, `frontend/package.json`, `frontend/package-lock.json` | `Q08` | Đã đóng *(Cục bộ Đạt; CI từ xa chờ push)* |
+| **BUG-07** | Medium | `frontend/src/features/articles/ByteMdEditor.tsx`, `ArticleEditorForm.tsx`, `SafeMarkdown.tsx`, `frontend/src/lib/sanitize.ts`, `frontend/src/app/globals.css` | `VI03`, `VI04`, `VI05` | Đã đóng & Retest Đạt *(VI04 còn chặn N-1 browser)* |
+| **BUG-08** | Medium | `backend/app/api/v1/endpoints/tags.py`, `articles.py`, `services/tag_service.py`, `article_service.py`, `search/page.tsx`, `ArticleEditorForm.tsx`, `SeriesEditorForm.tsx` | `VI02`, `VI03`, `VI07`, `TR02` | Đã đóng & Retest Đạt |
+| **BUG-09** | High | `scripts/backup.sh`, `scripts/restore.sh`, `scripts/backup.ps1`, `scripts/restore.ps1`, `scripts/run_pa04_t16_ops.py` | `Q06` | Đã đóng & Retest Đạt |
+| **BUG-10** | Medium | `scripts/run_pa04_t14_api.py`, `run_pa04_t15_ui.py`, `run_pa04_t16_ops.py`, `run_pa04_t16_perf.py`, `build_pa04.py`, `verify_pa04.py`, `submissions/PA04/*` | `TR09`, `VI02`, `VI03`, `VI04`, `VI05`, `Q07`, `Q08`, `T18–T20` | Đã đóng & Retest Đạt |
+
+---
+
+## Chuỗi minh chứng chi tiết từng lỗi
+
+### BUG-01 — Tài khoản seed `.local` bị `EmailStr` từ chối khi đăng nhập (`High`)
+- **Lần phát hiện:** Đợt chạy `T14` đầu tiên trên nhánh triển khai (`1269203`, `2026-12-09`).
+- **Kết quả thất bại:** `POST /api/v1/auth/login` với `usera@devconnect.local` trả `422 VALIDATION_ERROR` do `email-validator` từ chối tên miền `.local` (RFC 6762).
+- **Thay đổi khắc phục:** Chuyển toàn bộ tài khoản seed trong `backend/app/db/seed.py` và fixtures kiểm thử sang `@devconnect.vn` (`admin@devconnect.vn`, `usera@devconnect.vn`, `userb@devconnect.vn`, `inactive@devconnect.vn`).
+- **Lần retest:** `t14-20261210T023709Z-2954c1` (`commit 1269203`, `code_diff_sha256: c2d97a497362`): đăng nhập `200 OK` cho toàn bộ `27/27` ca `T14`.
+- **Regression liên quan:** `backend/tests/test_auth.py` (`test_login_and_inactive_user_uniform_401`), `Q01`, `Q02`, `Q03`, `VI01`.
+
+### BUG-02 — Runner `T14` nối trùng tiền tố `/api/v1` khi gọi ảnh `/api/v1/media/{uuid}` (`Low`, Test Runner)
+- **Lần phát hiện:** Đợt chạy `T14` kế tiếp sau `BUG-01` (`2026-12-09`).
+- **Kết quả thất bại:** `TR03` và `TR07` nhận `404` khi `httpx.Client(base_url=".../api/v1")` gọi trực tiếp `/api/v1/media/{uuid}` thành `/api/v1/api/v1/media/{uuid}`.
+- **Thay đổi khắc phục:** Chuẩn hóa đường dẫn trong `scripts/run_pa04_t14_api.py` bằng `.removeprefix("/api/v1")`.
+- **Lần retest:** `t14-20261210T023709Z-2954c1`: `TR03` (`owner_img=200`, `guest_img=404`, `userb_img=404`, `admin_img=404`) và `TR07` (`guest_before=404`, `guest_after=200`) đều **Đạt**.
+- **Regression liên quan:** `backend/tests/test_uploads.py` (`test_upload_validation_and_controlled_media_visibility`), `TR03`, `TR07`, `Q06`.
+
+### BUG-03 — Upload PNG hỏng CRC gây `500 Internal Server Error` (`High`)
+- **Lần phát hiện:** Đợt chạy `T14` kiểm tra `TR06` (`2026-12-09`).
+- **Kết quả thất bại:** Tệp PNG bị hỏng checksum `IDAT` khiến Pillow `Image.verify()` ném `SyntaxError` (không kế thừa `OSError`/`ValueError`), trả về HTTP `500` thay vì `422 IMAGE_INVALID`.
+- **Thay đổi khắc phục:** Bắt thêm `SyntaxError` và `EOFError` trong `backend/app/services/media_service.py` để trả `422 IMAGE_INVALID`, đồng thời thêm regression test vào `backend/tests/test_uploads.py`.
+- **Lần retest:** `t14-20261210T023709Z-2954c1` (`TR06`: `mime_415=415`, `corrupt_422=422`, `oversize_413=413`, `db_delta=0`) và `pytest` (`54 passed` trên PostgreSQL 15) đều **Đạt**.
+- **Regression liên quan:** `backend/tests/test_uploads.py` (test PNG hỏng IDAT CRC), `TR06`.
+
+### BUG-04 — Race condition trên trang Tìm kiếm ghi đè từ khóa đang gõ (`Medium`)
+- **Lần phát hiện:** Đợt kiểm thử giao diện `T15` cho `VI02` (`2026-12-09`).
+- **Kết quả thất bại:** `useEffect` gọi `setInputQ(urlQ)` sau khi `await` fetch xong, ghi đè nội dung người dùng mới nhập khi phản hồi cũ về trễ.
+- **Thay đổi khắc phục:** Tách `<SearchResults key={`${urlQ}|${urlTag}|${urlPage}`}>` trong `frontend/src/app/search/page.tsx`, loại bỏ đồng bộ ngược `setInputQ(urlQ)` sau `await`.
+- **Lần retest:** `t15-20261210T023921Z-0d4809` (`commit 1269203`, `code_diff_sha256: c2d97a497362`): `VI02` mô phỏng trễ phản hồi `/api/v1/articles` bằng `page.route` (800 ms) khi đang nhập `"BUG04_KEEP_TYPING"` — giá trị ô nhập giữ nguyên `"BUG04_KEEP_TYPING"`.
+- **Regression liên quan:** `VI02` trong `scripts/run_pa04_t15_ui.py` (regression trễ phản hồi tự động).
+
+### BUG-05 — Lỗi cấu hình demo `.env.example`, CORS cổng `8080` và build Docker Backend (`High`)
+- **Lần phát hiện:** Đợt rà soát sau chấm PA04 (`2026-12-10`) khi kiểm tra khởi động từ `.env.example` qua Nginx `http://localhost:8080`.
+- **Kết quả thất bại:**
+  1. `.env.example` đặt `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1` còn `CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000` (và giữ biến cũ `INITIAL_ADMIN_EMAIL=admin@devconnect.local`), khiến trình duyệt mở demo ở `http://localhost:8080` gửi preflight cross-origin tới `:8000` và nhận `400`.
+  2. `backend/Dockerfile` dùng nguồn `http://deb.debian.org`, bị proxy mạng cục bộ (`10.232.0.1:8000`) chuyển hướng sang HTML khi `apt-get` khiến `docker compose up --build` thất bại (exit code `100`).
+- **Thay đổi khắc phục:**
+  - Cập nhật `.env.example`, `backend/app/core/config.py`, `docker-compose.yml` để Frontend gọi `/api/v1` cùng origin qua Nginx, mở rộng `CORS_ORIGINS` gồm `http://localhost:8080` và `http://127.0.0.1:8080`, đồng bộ `ADMIN_SEED_PASSWORD=AdminPass123!`, thêm `NGINX_PORT=8080` và `frontend/src/lib/media.ts`.
+  - Cập nhật `backend/Dockerfile` chuyển `debian.sources` sang `https://`.
+  - Cập nhật `README.md` với URL demo `http://localhost:8080`, endpoint health (`/api/health`, `/api/v1/health`), migration và seed.
+- **Lần retest:** `docker compose up --build -d` (khởi động từ `.env.example`) khỏe mạnh 4/4 container; smoke test từ `http://localhost:8080`: health `200`, CORS `OPTIONS` `200` (`access-control-allow-origin: http://localhost:8080`), login `200`, upload `201`, Draft image ACL `200/404`; `t16-ops-20261210T023711Z-15f4b2` (`Q04` Đạt, gồm `503` khi dừng DB).
+- **Regression liên quan:** `backend/tests/test_config.py::test_cors_preflight_allows_nginx_demo_origin`, `Q04`, `T14`, `T15`.
+
+### BUG-06 — Sai lệch Node/npm và lockfile `frontend/package-lock.json` (`High`)
+- **Lần phát hiện:** Đợt rà soát sau chấm PA04 (`2026-12-10`): lockfile cũ tạo bằng npm `11.21.3` gây `EUSAGE` với `npm ci --ignore-scripts` trên Node `24.12.0` + npm `11.6.2` trong môi trường kiểm tra trước đó, đồng thời xuất hiện 3 cảnh báo `ERESOLVE` với `eslint@10.16.0`.
+- **Kết quả thất bại:** Phiên bản Node trong `.nvmrc` (`24`), `frontend/Dockerfile` (`node:24-alpine`), `.github/workflows/ci.yml` (`node-version: '24'`) chưa ghim về `24.12.0`; `highlight.js` chưa khai báo trực tiếp trong `frontend/package.json`.
+- **Thay đổi khắc phục:** Ghim `24.12.0` (kèm npm `11.6.2`) đồng nhất tại `.nvmrc`, `frontend/Dockerfile` (`node:24.12.0-alpine`), `.github/workflows/ci.yml` (`node-version: '24.12.0'`), `README.md`; bổ sung `engines` (`node >=24.12.0 <25`, `npm >=11.6.2 <12`) và `highlight.js` vào `frontend/package.json`; tái tạo `frontend/package-lock.json` bằng `node:24.12.0-alpine` (npm `11.6.2`).
+- **Lần retest:** Xác minh từ bản sạch không có `node_modules`/`.next` trong `node:24.12.0-alpine` (`t16-ops-20261210T023711Z-15f4b2`, `Q08.details.frontend_clean_build`): `npm ci --ignore-scripts`, `npm run lint` (0 warnings), `npm run typecheck` (0 lỗi), `npm run build` (19 routes) đều pass (`exit 0`), `frontend/tsconfig.json` không bị thay đổi.
+- **Regression liên quan:** `Q08` (`frontend_clean_build`), `.github/workflows/ci.yml`. *(Lưu ý: `Q08` ở trạng thái `Bị chặn` cho điều kiện CI từ xa do thay đổi cục bộ chưa push lên GitHub Actions).*
+
+### BUG-07 — Editor tự viết thiếu ByteMD/Syntax Highlighting và xung đột cuộn `<pre><code>` (`Medium`)
+- **Lần phát hiện:** Đợt rà soát sau chấm PA04 (`2026-12-10`) đối chiếu `ArticleEditorForm.tsx`, `sanitize.ts` với baseline `US-06`, và kiểm thử `375 px` trên `<pre><code>` sau khi nạp `highlight.js/styles/github-dark.css`.
+- **Kết quả thất bại:**
+  1. `ArticleEditorForm.tsx` và `sanitize.ts` dùng hàm `renderMarkdownPreview` tự viết không tô màu cú pháp.
+  2. CSS mặc định của `highlight.js/styles/github-dark.css` đặt `overflow-x: auto` trên `code.hljs`, làm thẻ `<pre>` cha giữ `scrollWidth=343 == clientWidth=343` thay vì tự cuộn ngang ở `375 px`.
+  3. Khi upload ảnh ngay sau dòng HTML thô không có dòng trống, CommonMark gộp dòng ảnh vào khối HTML.
+- **Thay đổi khắc phục:**
+  - Tích hợp ByteMD (`ByteMdEditor.tsx` dùng `@bytemd/react`, `@bytemd/plugin-gfm`, `@bytemd/plugin-highlight`, `sanitizeByteMdSchema`, tự động `split`/`tab` theo viewport và hydrate ảnh Draft có JWT qua `MutationObserver`) vào `ArticleEditorForm.tsx`.
+  - Bỏ `renderMarkdownPreview` tự viết trong `sanitize.ts`, bổ sung `highlightAndSanitizeHtml` dùng `highlight.js` + `sanitizeHtml` 2 vòng cho `SafeMarkdown.tsx`, hỗ trợ `cover_image_url` trong `articles/[slug]/page.tsx`.
+  - Cập nhật `globals.css` để `<pre>` là vùng cuộn ngang độc lập (`pre code.hljs { width: max-content; min-width: 100%; overflow-x: visible; }`) và thêm dòng trống `\n\n` khi chèn ảnh sau upload.
+- **Lần retest:** `t15-20261210T023921Z-0d4809`: `VI03` Đạt (`reopened_image_loaded=true`, `guest_image_loaded=true`), `VI05` Đạt (`preview_table_count=1`, `preview_hljs_spans=7`, `preview_syntax_color_differs=true`, `preview_xss=0`, `reader_table_count=1`, `reader_hljs_spans=7`, `reader_syntax_color_differs=true`, `reader_xss=0`), `VI04` kiểm tra `code_scroll_375_verified=true`.
+- **Regression liên quan:** `VI03`, `VI04`, `VI05`, `Q08` (`next build`).
+
+### BUG-08 — Bộ chọn Tag & bài viết Series chỉ lấy 50 mục trang đầu (`Medium`)
+- **Lần phát hiện:** Đợt rà soát sau chấm PA04 (`2026-12-10`) trên `search/page.tsx`, `ArticleEditorForm.tsx` và `SeriesEditorForm.tsx`.
+- **Kết quả thất bại:** Giao diện chỉ gọi `page=1&page_size=50`, không thể chọn Tag hoặc bài xuất bản ở trang 2+, không có tìm kiếm/tải thêm hay xử lý lỗi thử lại.
+- **Thay đổi khắc phục:**
+  - Backend: thêm tham số `q` (escape `%`/`_`) cho `GET /api/v1/tags`, thêm `q` và `exclude_hidden` cho `GET /api/v1/me/articles` (vẫn giữ `le=50` theo `NFR-02`).
+  - Frontend: bổ sung tìm kiếm, nút `Tải thêm Tag` / `Tải thêm bài viết`, trạng thái đang tải, lỗi và `Thử lại` tại `search/page.tsx`, `ArticleEditorForm.tsx`, `SeriesEditorForm.tsx`, bảo toàn Tag đã chọn và thứ tự Series khi tải thêm hoặc lỗi.
+  - Sửa `ModalDialog.tsx` dùng `onCloseRef` để không ghi đè focus ban đầu khi parent re-render, đảm bảo trả focus về nút mở khi đóng bằng `Esc`.
+- **Lần retest:** `pytest` thêm `test_public_tags_pagination_and_search_over_50` và `test_my_articles_pagination_search_and_exclude_hidden_over_50` (54/54 pass); `t15-20261210T023921Z-0d4809`: `VI02` (56 Tag), `VI03` (56 Tag), `VI07` (58 bài xuất bản gồm 55 bài seed thêm) đều kiểm tra tải thêm, tìm kiếm, mô phỏng lỗi `500` + `Thử lại` và bảo toàn lựa chọn/thứ tự thành công.
+- **Regression liên quan:** `backend/tests/test_admin_tags.py`, `backend/tests/test_articles.py`, `VI02`, `VI03`, `VI04`, `VI07`.
+
+### BUG-09 — `scripts/restore.sh` & `restore.ps1` mặc định ghi đè `/app/uploads` đang chạy (`High`)
+- **Lần phát hiện:** Đợt rà soát sau chấm PA04 (`2026-12-10`) khi đối chiếu `Q06` với `scripts/restore.sh` và `scripts/restore.ps1`.
+- **Kết quả thất bại:** Script bàn giao chỉ nhận `target_db`, không cho chỉ định thư mục hoặc Docker volume ảnh đích khi phục hồi thử nghiệm, trong khi `Q06` trước đó tự chạy lệnh thủ công vào `/tmp/q06_restore`.
+- **Thay đổi khắc phục:** Đồng bộ `scripts/backup.sh`, `scripts/restore.sh`, `scripts/backup.ps1`, `scripts/restore.ps1` hỗ trợ chỉ định cả DB đích và thư mục hoặc Docker volume ảnh đích (`TARGET_UPLOADS_DIR`, `TARGET_UPLOADS_VOLUME` / `-TargetUploadsDir`, `-TargetUploadsVolume`), kiểm tra regex tên DB chống injection, và dùng `docker compose cp` trên PowerShell để tránh hỏng byte nhị phân. Cập nhật `run_pa04_t16_ops.py` gọi trực tiếp `scripts/backup.sh` và `scripts/restore.sh`.
+- **Lần retest:** `t16-ops-20261210T023711Z-15f4b2` (`Q06` Đạt): chạy trực tiếp `scripts/backup.sh` và `scripts/restore.sh` vào `devconnect_restore_test` + `/tmp/q06_restore_uploads`, xác nhận `live_uploads_untouched=true`, `pub_art=200`, `pub_sha_ok=true`, `draft_owner=200`, `draft_sha_ok=true`, `draft_guest=404`, `draft_img_guest=404`, `draft_b=404`, `draft_adm=404`, `draft_img_adm=404`.
+- **Regression liên quan:** `Q06` trong `scripts/run_pa04_t16_ops.py`, `bash -n scripts/*.sh`.
+
+### BUG-10 — Sai lệch bộ kiểm thử (`TR09`, `VI02–VI05`, `Q07`, `Q08`) và báo cáo/HTML PA04 (`Medium`)
+- **Lần phát hiện:** Đợt rà soát sau chấm PA04 (`2026-12-10`).
+- **Kết quả thất bại:**
+  1. `TR09` trong `run_pa04_t14_api.py` chấp nhận `in (200, 404)` và ghép sai slug bài thành phần.
+  2. `VI02` chưa kiểm lọc Tag, phân trang, reset `page=1` và regression `BUG-04`; `VI03` chưa kiểm mở lại giữ nguyên Markdown/ảnh/Tag và Khách đọc ảnh; `VI05` chưa kiểm DOM `<table>` và màu `hljs`; `VI04` chỉ đo 4 trang (thiếu `/editor/new`, `/dashboard/articles`), thiếu kiểm tra `Tab`/`Shift+Tab`/trả focus và chưa phân biệt tổ hợp N-1 bị chặn.
+  3. Báo cáo PA04 ghi commit kế hoạch `34fad12` thay vì commit triển khai, lệch số liệu `VI02`/`VI03` với JSON, diễn giải chưa chuẩn `BR-05`/`BR-09`, và 6/7 ảnh nhúng trong HTML lệch hash SHA-256 so với file PNG trên đĩa.
+- **Thay đổi khắc phục:** Khắc phục toàn bộ runner `T14`/`T15`/`T16`, chuẩn hóa diễn giải `BR-05`/`BR-09`, bảo tồn lịch sử `34fad12` tại `tasks/pa04-evidence/history/34fad12/`, đồng bộ 100% số liệu & nguồn gốc từ JSON mới, nâng cấp `build_pa04.py` (thêm badge `Bị chặn`) và `verify_pa04.py` (kiểm tra SHA-256 7/7 ảnh HTML vs PNG đĩa, đối chiếu JSON/commit/kết quả và chặn kết luận `40/40 Đạt` khi còn ca `Bị chặn`).
+- **Lần retest:** Toàn bộ `T14` (`27/27` Đạt), `T16` (`Q04–Q07` Đạt, `Q08` Bị chặn do chưa chạy CI từ xa), `T15` (`8/9` Đạt, `VI04` Bị chặn do thiếu bản trình duyệt N-1), và `scripts/verify_pa04.py` pass (`exit 0`).
+- **Regression liên quan:** `scripts/verify_pa04.py`, `scripts/build_pa04.py`.
