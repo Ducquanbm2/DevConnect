@@ -4,7 +4,11 @@ from pathlib import Path
 
 import pytest
 
-SCHEMA_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "pa03_schema.py"
+_CANDIDATES = [
+    Path(__file__).resolve().parents[2] / "scripts" / "pa03_schema.py",
+    Path("/repo/scripts/pa03_schema.py"),
+]
+SCHEMA_SCRIPT = next((p for p in _CANDIDATES if p.is_file()), _CANDIDATES[0])
 SPEC = importlib.util.spec_from_file_location("pa03_schema", SCHEMA_SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 pa03_schema = importlib.util.module_from_spec(SPEC)

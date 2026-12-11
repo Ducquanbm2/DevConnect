@@ -48,6 +48,8 @@ services:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
       - ./backend:/app
+      - ./backend:/repo/backend:ro
+      - ./scripts/pa03_schema.py:/repo/scripts/pa03_schema.py:ro
       - uploads_data:/app/uploads
     healthcheck:
       test:

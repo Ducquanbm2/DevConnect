@@ -17,7 +17,12 @@ from app.core.config import Settings
 )
 def test_deployed_environment_rejects_unsafe_secret(environment: str, secret: str) -> None:
     with pytest.raises(ValidationError):
-        Settings(ENVIRONMENT=environment, JWT_SECRET_KEY=secret, _env_file=None)
+        Settings(
+            ENVIRONMENT=environment,
+            JWT_SECRET_KEY=secret,
+            ADMIN_SEED_PASSWORD=None,
+            _env_file=None,
+        )
 
 
 def test_deployed_environment_rejects_seed_password_and_accepts_blank() -> None:
@@ -40,7 +45,10 @@ def test_deployed_environment_rejects_seed_password_and_accepts_blank() -> None:
 
 def test_production_accepts_supplied_secret() -> None:
     config = Settings(
-        ENVIRONMENT="production", JWT_SECRET_KEY="local-test-key-" + "9b7d" * 12, _env_file=None
+        ENVIRONMENT="production",
+        JWT_SECRET_KEY="local-test-key-" + "9b7d" * 12,
+        ADMIN_SEED_PASSWORD=None,
+        _env_file=None,
     )
     assert config.ENVIRONMENT == "production"
 
