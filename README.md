@@ -70,6 +70,7 @@ docker compose exec backend python -m app.db.seed
 * **Backend + PostgreSQL Health Check (qua Nginx):** `http://localhost:8080/api/v1/health` (`200` khi DB sẵn sàng, `503` khi DB ngừng hoạt động)
 * **Migration thủ công (khi cần):** `docker compose exec backend alembic upgrade head`
 * **Debug trực tiếp Backend/Frontend (tùy chọn phát triển local):** `http://localhost:8000/docs` và `http://localhost:3000` (nếu chạy Frontend riêng không qua Nginx, đặt `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1`).
+* **Lưu ý bảo mật triển khai công khai (Hardening):** Các giá trị mặc định trong `.env.example` / `docker-compose.yml` (`ENVIRONMENT=development`, `ADMIN_SEED_PASSWORD`, `POSTGRES_PASSWORD`, `JWT_SECRET_KEY`) chỉ dùng cho môi trường dev/demo cục bộ. Trước khi triển khai thật cần đặt `ENVIRONMENT=production`, secret mạnh riêng, xóa `ADMIN_SEED_PASSWORD` (không chạy seed demo) và giữ bật `AUTH_RATE_LIMIT_ENABLED=true`.
 
 ### Cách 2: Chạy Backend & Test ở máy Local (Python 3.11)
 ```bash

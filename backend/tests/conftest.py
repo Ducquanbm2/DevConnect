@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 import app.models  # noqa: F401
 from app.core.config import settings
+from app.core.rate_limit import auth_rate_limiter
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -53,11 +54,13 @@ TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_
 
 @pytest.fixture(autouse=True)
 def isolated_upload_dir(monkeypatch) -> Generator[Path, None, None]:
+    auth_rate_limiter.reset()
     upload_dir = Path(tempfile.mkdtemp(prefix="uploads_", dir=_writable_temp_root()))
     monkeypatch.setattr(settings, "UPLOAD_DIR", str(upload_dir))
     try:
         yield upload_dir
     finally:
+        auth_rate_limiter.reset()
         shutil.rmtree(upload_dir, ignore_errors=True)
 
 

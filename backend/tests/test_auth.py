@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
+from app.core.rate_limit import auth_rate_limiter
 from app.core.security import create_access_token, hash_password
 from app.models.user import User
 
@@ -114,3 +116,37 @@ def test_profile_me_and_token_validation(client: TestClient, db_session: Session
 
     # Request-ID header attached
     assert "x-request-id" in patch.headers
+
+
+def test_auth_endpoints_enforce_rate_limit(client: TestClient, monkeypatch) -> None:
+    _register(client, "ratelimit@example.com", "ratelimit_user")
+    auth_rate_limiter.reset()
+    monkeypatch.setattr(settings, "AUTH_RATE_LIMIT_ENABLED", True)
+    monkeypatch.setattr(settings, "AUTH_RATE_LIMIT_REQUESTS", 3)
+    monkeypatch.setattr(settings, "AUTH_RATE_LIMIT_WINDOW_SECONDS", 60)
+
+    ip_a = {"X-Forwarded-For": "203.0.113.10"}
+    for _ in range(3):
+        resp = client.post(
+            "/api/v1/auth/login",
+            headers=ip_a,
+            json={"email": "ratelimit@example.com", "password": "WrongPassword!"},
+        )
+        assert resp.status_code == 401
+
+    limited = client.post(
+        "/api/v1/auth/login",
+        headers=ip_a,
+        json={"email": "ratelimit@example.com", "password": "Password123!"},
+    )
+    assert limited.status_code == 429
+    assert limited.json()["error"]["code"] == "RATE_LIMIT_EXCEEDED"
+    assert int(limited.headers["Retry-After"]) >= 1
+
+    # Different client IP still gets served independently
+    other_ip = client.post(
+        "/api/v1/auth/login",
+        headers={"X-Forwarded-For": "203.0.113.11"},
+        json={"email": "ratelimit@example.com", "password": "Password123!"},
+    )
+    assert other_ip.status_code == 200

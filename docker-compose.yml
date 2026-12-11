@@ -1,3 +1,7 @@
+# Local/Demo Docker Compose configuration.
+# Fallback values below are strictly for local development/demo (ENVIRONMENT=development).
+# Before any public or production deployment, override POSTGRES_PASSWORD and JWT_SECRET_KEY
+# with strong secrets, set ENVIRONMENT=production, and leave ADMIN_SEED_PASSWORD unset.
 services:
   db:
     image: postgres:15-alpine
@@ -36,7 +40,10 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,http://localhost:3000,http://127.0.0.1:3000}
       UPLOAD_DIR: /app/uploads
       MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-5}
-      ADMIN_SEED_PASSWORD: ${ADMIN_SEED_PASSWORD:-AdminPass123!}
+      ADMIN_SEED_PASSWORD: ${ADMIN_SEED_PASSWORD:-}
+      AUTH_RATE_LIMIT_ENABLED: ${AUTH_RATE_LIMIT_ENABLED:-true}
+      AUTH_RATE_LIMIT_REQUESTS: ${AUTH_RATE_LIMIT_REQUESTS:-30}
+      AUTH_RATE_LIMIT_WINDOW_SECONDS: ${AUTH_RATE_LIMIT_WINDOW_SECONDS:-60}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:

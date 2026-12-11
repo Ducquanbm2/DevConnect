@@ -5,10 +5,37 @@ from app.core.config import Settings
 
 
 @pytest.mark.parametrize("environment", ["production", "staging", "demo", " Production "])
-@pytest.mark.parametrize("secret", ["dev-secret-key-change-in-production", "short", " " * 40])
+@pytest.mark.parametrize(
+    "secret",
+    [
+        "dev-secret-key-change-in-production",
+        "dev-secret-key-change-in-prod",
+        "change-this-super-secret-jwt-key-in-production",
+        "short",
+        " " * 40,
+    ],
+)
 def test_deployed_environment_rejects_unsafe_secret(environment: str, secret: str) -> None:
     with pytest.raises(ValidationError):
         Settings(ENVIRONMENT=environment, JWT_SECRET_KEY=secret, _env_file=None)
+
+
+def test_deployed_environment_rejects_seed_password_and_accepts_blank() -> None:
+    valid_secret = "prod-strong-key-" + "a8c2" * 12
+    with pytest.raises(ValidationError):
+        Settings(
+            ENVIRONMENT="production",
+            JWT_SECRET_KEY=valid_secret,
+            ADMIN_SEED_PASSWORD="AdminPass123!",
+            _env_file=None,
+        )
+    clean = Settings(
+        ENVIRONMENT="production",
+        JWT_SECRET_KEY=valid_secret,
+        ADMIN_SEED_PASSWORD="   ",
+        _env_file=None,
+    )
+    assert clean.ADMIN_SEED_PASSWORD is None
 
 
 def test_production_accepts_supplied_secret() -> None:

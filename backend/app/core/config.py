@@ -3,6 +3,12 @@ from typing import Literal, Self
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+UNSAFE_JWT_SECRETS = {
+    "dev-secret-key-change-in-production",
+    "dev-secret-key-change-in-prod",
+    "change-this-super-secret-jwt-key-in-production",
+}
+
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "DevConnect API"
@@ -24,6 +30,10 @@ class Settings(BaseSettings):
     MAX_UPLOAD_PIXELS: int = 25_000_000
     ADMIN_SEED_PASSWORD: str | None = None
 
+    AUTH_RATE_LIMIT_ENABLED: bool = True
+    AUTH_RATE_LIMIT_REQUESTS: int = Field(default=30, ge=1)
+    AUTH_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1)
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     @field_validator("ENVIRONMENT", mode="before")
@@ -31,18 +41,29 @@ class Settings(BaseSettings):
     def normalize_environment(cls, value: object) -> object:
         return value.strip().lower() if isinstance(value, str) else value
 
+    @field_validator("ADMIN_SEED_PASSWORD", mode="before")
+    @classmethod
+    def blank_seed_password_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @model_validator(mode="after")
     def require_deployed_secret(self) -> Self:
         if self.ENVIRONMENT not in {"development", "test"}:
             minimum = {"HS256": 32, "HS384": 48, "HS512": 64}[self.JWT_ALGORITHM]
             secret = self.JWT_SECRET_KEY
             if (
-                secret == "dev-secret-key-change-in-production"
+                secret.strip() in UNSAFE_JWT_SECRETS
                 or len(secret.strip().encode()) < minimum
                 or len(set(secret)) < 8
             ):
                 raise ValueError(
                     "A non-default signing secret is required outside development/test"
+                )
+            if self.ADMIN_SEED_PASSWORD is not None:
+                raise ValueError(
+                    "ADMIN_SEED_PASSWORD must not be set outside development/test environments"
                 )
         return self
 
