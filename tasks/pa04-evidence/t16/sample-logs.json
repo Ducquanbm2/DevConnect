@@ -1,72 +1,72 @@
 {
-  "run_id": "t16-ops-20261210T023711Z-15f4b2",
-  "commit": "1269203",
+  "run_id": "t16-ops-20261211T150100Z-6b7bf9",
+  "commit": "3b119f7",
   "access_samples": [
     {
-      "timestamp": "2026-12-10T02:37:06.273790+00:00",
+      "timestamp": "2026-12-11T15:00:55.097697+00:00",
       "event": "http_access",
-      "request_id": "0a8209612b6b88d8a764b55ad59e9ba5",
+      "request_id": "59737cb1ab45e098f36058ee47bad2c8",
+      "method": "DELETE",
+      "path": "/api/v1/articles/3445",
+      "status_code": 200,
+      "duration_ms": 8.29
+    },
+    {
+      "timestamp": "2026-12-11T15:00:55.105783+00:00",
+      "event": "http_access",
+      "request_id": "10d5975440515f0d26da28cb15590b51",
+      "method": "DELETE",
+      "path": "/api/v1/articles/3446",
+      "status_code": 200,
+      "duration_ms": 5.59
+    },
+    {
+      "timestamp": "2026-12-11T15:00:55.114984+00:00",
+      "event": "http_access",
+      "request_id": "773e088102806323bcdec0286ddd48e6",
+      "method": "DELETE",
+      "path": "/api/v1/articles/3448",
+      "status_code": 200,
+      "duration_ms": 6.56
+    },
+    {
+      "timestamp": "2026-12-11T15:00:55.122906+00:00",
+      "event": "http_access",
+      "request_id": "670ed661d2243595065d3e3178a4ba14",
+      "method": "DELETE",
+      "path": "/api/v1/articles/3449",
+      "status_code": 200,
+      "duration_ms": 5.49
+    },
+    {
+      "timestamp": "2026-12-11T15:00:55.133764+00:00",
+      "event": "http_access",
+      "request_id": "af199b2f8e87f9930e7acca9204da39e",
       "method": "GET",
-      "path": "/api/v1/articles/tr12-draft-023703",
+      "path": "/api/v1/articles/bai-viet-thu-nghiem-tuong-tac-vote-va-bookmark",
       "status_code": 200,
-      "duration_ms": 10.43
-    },
-    {
-      "timestamp": "2026-12-10T02:37:06.284173+00:00",
-      "event": "http_access",
-      "request_id": "c90da8bd89fad499d53887aa5b52deba",
-      "method": "DELETE",
-      "path": "/api/v1/articles/2349",
-      "status_code": 200,
-      "duration_ms": 7.68
-    },
-    {
-      "timestamp": "2026-12-10T02:37:06.293047+00:00",
-      "event": "http_access",
-      "request_id": "810988d7050f03ef831007a19096749d",
-      "method": "DELETE",
-      "path": "/api/v1/articles/2350",
-      "status_code": 200,
-      "duration_ms": 5.98
-    },
-    {
-      "timestamp": "2026-12-10T02:37:06.304012+00:00",
-      "event": "http_access",
-      "request_id": "44115e941958f283430ac2abc775f1d8",
-      "method": "DELETE",
-      "path": "/api/v1/articles/2352",
-      "status_code": 200,
-      "duration_ms": 8.3
-    },
-    {
-      "timestamp": "2026-12-10T02:37:06.314280+00:00",
-      "event": "http_access",
-      "request_id": "d4c77792c5ab8ebb3a73fecd14fe7e1c",
-      "method": "DELETE",
-      "path": "/api/v1/articles/2353",
-      "status_code": 200,
-      "duration_ms": 7.66
+      "duration_ms": 8.2
     }
   ],
   "audit_samples": [
     {
-      "timestamp": "2026-12-10T02:37:26.481934+00:00",
+      "timestamp": "2026-12-11T15:01:15.069665+00:00",
       "event": "moderation_audit",
-      "request_id": "b4fbd32628ba1e822e74076a29517781",
+      "request_id": "5b00f058445a8e841e5ab301d7a0a5a8",
       "actor_id": 1,
       "actor_username": "admin",
-      "target_article_id": 2366,
+      "target_article_id": 3462,
       "action": "hide",
       "reason": "Q05 audit log test",
       "result": "success"
     },
     {
-      "timestamp": "2026-12-10T02:37:26.492609+00:00",
+      "timestamp": "2026-12-11T15:01:15.080332+00:00",
       "event": "moderation_audit",
-      "request_id": "37ce27c29e4b311bac0458b41b09befb",
+      "request_id": "49499462b1f4729eda3d38799e160d5c",
       "actor_id": 1,
       "actor_username": "admin",
-      "target_article_id": 2366,
+      "target_article_id": 3462,
       "action": "unhide",
       "reason": "Q05 audit log restore",
       "result": "success"
