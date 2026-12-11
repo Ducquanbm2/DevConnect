@@ -40,6 +40,15 @@ MEANINGS = {
     'content': 'Văn bản thuần: trim, 1–2.000 ký tự; schema/service kiểm, không phải CHECK đã có.',
     'is_deleted': 'Logical delete comment: che nội dung/tác giả, giữ replies.',
     'value': 'DB chỉ lưu -1 hoặc +1; API value=0 là DELETE vote, không lưu 0.',
+    'owner_id': 'Chủ sở hữu upload, lấy từ current_user.id; không nhận từ client.',
+    'storage_key': 'Đường dẫn tương đối an toàn dưới upload root do server sinh.',
+    'mime_type': 'MIME ảnh đã kiểm chứng (image/png, image/jpeg, image/webp).',
+    'size_bytes': 'Dung lượng tệp đã kiểm tra giới hạn 5 MB.',
+    'width': 'Chiều rộng ảnh (pixel > 0).',
+    'height': 'Chiều cao ảnh (pixel > 0, tổng pixel <= 25.000.000).',
+    'sha256': 'Mã băm SHA-256 đối chiếu toàn vẹn tệp ảnh.',
+    'original_filename': 'Tên tệp gốc chỉ dùng làm metadata tham khảo.',
+    'attached_at': 'Thời điểm gắn ảnh lần đầu vào bài viết.',
 }
 TABLE_NOTES = {
     'users': 'Unique email/username và CHECK role hiện có ở ORM. Unique functional LOWER(email), kiểm dữ liệu trùng sau normalize và guard secret production thuộc migration/implementation đích.',
@@ -56,6 +65,48 @@ TABLE_NOTES = {
 def call_name(node):
     return ast.unparse(node.func).split('.')[-1] if isinstance(node, ast.Call) else ''
 
+
+def literal_const(node):
+    if isinstance(node, ast.Constant):
+        return node.value
+    if (
+        isinstance(node, ast.UnaryOp)
+        and isinstance(node.op, (ast.UAdd, ast.USub))
+        and isinstance(node.operand, ast.Constant)
+        and isinstance(node.operand.value, (int, float))
+        and not isinstance(node.operand.value, bool)
+    ):
+        return node.operand.value if isinstance(node.op, ast.UAdd) else -node.operand.value
+    raise TypeError(f'Expected AST literal, got {type(node).__name__}')
+
+
+def format_default(node):
+    if node is None:
+        return '—'
+    if isinstance(node, ast.Constant):
+        if node.value is None:
+            return '—'
+        if isinstance(node.value, bool):
+            return str(node.value).lower()
+        return str(node.value)
+    if (
+        isinstance(node, ast.UnaryOp)
+        and isinstance(node.op, (ast.UAdd, ast.USub))
+        and isinstance(node.operand, ast.Constant)
+        and isinstance(node.operand.value, (int, float))
+        and not isinstance(node.operand.value, bool)
+    ):
+        return str(literal_const(node))
+    if isinstance(node, ast.Call):
+        fn = call_name(node)
+        return 'now()' if fn == 'now' else (f'{fn}()' if fn else ast.unparse(node))
+    if isinstance(node, ast.Attribute):
+        return ast.unparse(node)
+    if isinstance(node, ast.Name):
+        return node.id
+    raise TypeError(f'Unsupported default AST node: {type(node).__name__}')
+
+
 def columns(cls):
     result = []
     for stmt in cls.body:
@@ -68,50 +119,68 @@ def columns(cls):
         dtype = 'INTEGER' if 'int' in annotation else 'TEXT'
         for arg in call.args:
             if isinstance(arg, ast.Call) and call_name(arg) == 'String':
-                dtype = f'VARCHAR({ast.literal_eval(arg.args[0])})'
+                dtype = f'VARCHAR({literal_const(arg.args[0])})'
             elif isinstance(arg, ast.Call) and call_name(arg) == 'DateTime':
                 dtype = 'TIMESTAMPTZ'
+            elif isinstance(arg, ast.Call) and call_name(arg) == 'Uuid':
+                dtype = 'UUID'
             elif isinstance(arg, ast.Name):
-                dtype = {'Boolean':'BOOLEAN','Text':'TEXT','Integer':'INTEGER','SmallInteger':'SMALLINT'}.get(arg.id,dtype)
-        nullable = ast.literal_eval(kw['nullable']) if 'nullable' in kw else 'None' in annotation
+                dtype = {
+                    'Boolean': 'BOOLEAN',
+                    'Text': 'TEXT',
+                    'Integer': 'INTEGER',
+                    'SmallInteger': 'SMALLINT',
+                    'BigInteger': 'BIGINT',
+                    'Uuid': 'UUID',
+                }.get(arg.id, dtype)
+        nullable = literal_const(kw['nullable']) if 'nullable' in kw else 'None' in annotation
         keys = []
-        if 'primary_key' in kw and ast.literal_eval(kw['primary_key']): keys.append('PK')
-        if 'unique' in kw and ast.literal_eval(kw['unique']): keys.append('Unique')
-        if 'index' in kw and ast.literal_eval(kw['index']): keys.append('Index')
+        if 'primary_key' in kw and literal_const(kw['primary_key']): keys.append('PK')
+        if 'unique' in kw and literal_const(kw['unique']): keys.append('Unique')
+        if 'index' in kw and literal_const(kw['index']): keys.append('Index')
         fk = None
         for arg in call.args:
             if call_name(arg) == 'ForeignKey':
-                fk = ast.literal_eval(arg.args[0]); action = next((ast.literal_eval(k.value) for k in arg.keywords if k.arg == 'ondelete'),'NO ACTION')
+                fk = literal_const(arg.args[0])
+                action = next(
+                    (literal_const(k.value) for k in arg.keywords if k.arg == 'ondelete'),
+                    'NO ACTION',
+                )
                 keys.append(f'FK {fk}; {action} vật lý')
-        def default(key):
-            if key not in kw: return '—'
-            v = kw[key]
-            return 'now()' if isinstance(v,ast.Call) else str(ast.literal_eval(v)).lower() if isinstance(v,ast.Constant) and isinstance(v.value,bool) else str(ast.literal_eval(v))
-        result.append({'name':name,'type':dtype,'nullable':nullable,'key':'; '.join(keys) or '—','default':f"{default('default')} / {default('server_default')}",'description':MEANINGS[name],'fk':fk})
+        result.append({'name':name,'type':dtype,'nullable':nullable,'key':'; '.join(keys) or '—','default':f"{format_default(kw.get('default'))} / {format_default(kw.get('server_default'))}",'description':MEANINGS[name],'fk':fk})
     return result
 
 def extract():
     mixin = next(n for n in ast.parse((ROOT/'backend/app/db/base.py').read_text()).body if isinstance(n,ast.ClassDef) and n.name=='TimestampMixin')
     tables=[]
+    supplementary_tables=[]
     for path in sorted((ROOT/'backend/app/models').glob('*.py')):
         for cls in ast.parse(path.read_text()).body:
             if not isinstance(cls,ast.ClassDef):continue
-            table = next((ast.literal_eval(n.value) for n in cls.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='__tablename__' for t in n.targets)),None)
+            table = next((literal_const(n.value) for n in cls.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='__tablename__' for t in n.targets)),None)
             if table:
                 cols=columns(cls)
                 if any(isinstance(b,ast.Name) and b.id=='TimestampMixin' for b in cls.bases):cols+=columns(mixin)
-                tables.append({'name':table,'columns':cols,'notes':TABLE_NOTES[table]})
+                entry={'name':table,'columns':cols,'notes':TABLE_NOTES.get(table,'')}
+                if table in TABLE_NOTES:
+                    tables.append(entry)
+                else:
+                    supplementary_tables.append(entry)
     order=['users','articles','tags','article_tags','series','series_articles','comments','votes','bookmarks']
     tables.sort(key=lambda t:order.index(t['name']))
     assert len(tables)==9 and sum(len(t['columns']) for t in tables)==62
     assert sum(bool(c['fk']) for t in tables for c in t['columns'])==13
+    media_table = next((t for t in supplementary_tables if t['name'] == 'media_assets'), None)
+    assert media_table is not None and len(media_table['columns']) == 12
+    assert sum(bool(c['fk']) for c in media_table['columns']) == 2
+    assert any(c['name'] == 'id' and c['default'] == 'uuid.uuid4 / —' for c in media_table['columns'])
     lines=[]
     for i,t in enumerate(tables,1):
         lines.extend([f"### 4.2.{i}. Bảng {t['name']}",'', '| Thuộc tính | Kiểu PostgreSQL | NULL | Default App / DB | Khóa / index | Diễn giải |','|---|---|---|---|---|---|'])
         for c in t['columns']:
             lines.append(f"| `{c['name']}` | {c['type']} | {'Có' if c['nullable'] else 'Không'} | {c['default']} | {c['key']} | {c['description']} |")
         lines.extend(['',t['notes'],''])
-    return {'tables':tables,'markdown':'\n'.join(lines),'core_table_count':9,'core_column_count':62,'core_fk_count':13}
+    return {'tables':tables,'supplementary_tables':supplementary_tables,'markdown':'\n'.join(lines),'core_table_count':9,'core_column_count':62,'core_fk_count':13}
 
 if __name__=='__main__':
     print(json.dumps(extract(),ensure_ascii=False))
