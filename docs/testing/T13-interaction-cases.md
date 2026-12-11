@@ -3,7 +3,7 @@
 **Phạm vi:** Bookmark (`US-03`), Vote (`US-04`), Bình luận 2 cấp (`US-05`), `BR-05`, `BR-06`, `BR-09`, `NFR-02/04/05/06/09`.  
 **Căn cứ:** SRS DevConnect, `ADR-0001` (`D01-03`, `D01-07`, `D01-08`), PA03 v1.1, `docs/PA04-BaoCao-T01-T02.md`.  
 **Ca đặc tả sâu (3 ca):** `NG02`, `NG06`, `NG11`.  
-**Lần chạy xác nhận cuối:** Commit `1269203` (`git_dirty=true`, `code_diff_sha256=c2d97a497362`, `run_id=t14-20261210T023709Z-2954c1` cùng `NG09_UI` trong `t15-20261210T023921Z-0d4809`). Dữ liệu lịch sử `34fad12` lưu tại `tasks/pa04-evidence/history/34fad12/`.
+**Lần chạy xác nhận cuối:** Commit sạch `3b119f7` (`git_dirty=false`, `code_diff_sha256=clean`, `source_tree_sha256=fc1047b88fbc`, `run_id=t14-20261211T150058Z-bcc093` cùng `NG09_UI` trong `t15-20261211T150450Z-e48cc9`). Dữ liệu lịch sử lưu tại `tasks/pa04-evidence/history/34fad12/` và `tasks/pa04-evidence/history/1269203-dirty/`.
 
 ---
 
@@ -31,55 +31,55 @@
 ### NG01 — Lưu bookmark và kiểm tra điều kiện truy cập
 - **Các bước:** A gửi `POST /api/v1/articles/{P.id}/bookmark` với `{"saved": true}`; thử bookmark bài Draft, Hidden, Deleted; Guest gọi `GET /api/v1/me/bookmarks`.
 - **Kết quả mong đợi:** Bookmark bài P trả `200` (`saved=true`) và xuất hiện trong `GET /api/v1/me/bookmarks`. Bookmark bài Draft/Hidden/Deleted trả `404`. Guest nhận `401`.
-- **Actual Output:** (`2026-12-10T02:37:06.885236+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) `save=200`, `draft=404`, `hidden=404`, `deleted=404`, `guest=401`.
+- **Actual Output:** (`2026-12-11T15:00:55.729914+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) `save=200`, `draft=404`, `hidden=404`, `deleted=404`, `guest=401`.
 - **Result:** `Đạt`
 
 ### NG03 — Bỏ lưu bookmark idempotent và bài bị ẩn sau khi lưu
 - **Các bước:** A đã lưu P, gửi `saved=false` hai lần; sau đó lưu bài khác rồi Admin ẩn bài đó, A gọi `GET /api/v1/me/bookmarks` và tiếp tục gửi `saved=false`.
 - **Kết quả mong đợi:** Cả hai lần bỏ lưu đều trả `200` (`saved=false`). Khi bài bị ẩn, danh sách bookmark trả mục đó với `article: null` (không lộ metadata) và A vẫn bỏ lưu thành công `200`.
-- **Actual Output:** (`2026-12-10T02:37:07.205528+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) `unsave_twice=[200, 200]`, `hidden_article_is_null=true`, `unsave_hidden=200`.
+- **Actual Output:** (`2026-12-11T15:00:56.061267+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) `unsave_twice=[200, 200]`, `hidden_article_is_null=true`, `unsave_hidden=200`.
 - **Result:** `Đạt`
 
 ### NG04 — Phân trang bookmark (11 mục) và cô lập dữ liệu A/B
 - **Các bước:** Seed A có 11 bookmark, B có 0 bookmark. A gọi `page=1&page_size=10` và `page=2&page_size=10`; B gọi `GET /api/v1/me/bookmarks`.
 - **Kết quả mong đợi:** Trang 1 của A có 10 mục, trang 2 có 1 mục, `total_items=11`, `total_pages=2`. Danh sách của B rỗng `total_items=0`.
-- **Actual Output:** (`2026-12-10T02:37:07.765186+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) `p1_len=10`, `p2_len=1`, `total_a=11`, `total_b=0`.
+- **Actual Output:** (`2026-12-11T15:00:56.614804+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) `p1_len=10`, `p2_len=1`, `total_a=11`, `total_b=0`.
 - **Result:** `Đạt`
 
 ### NG05 — Vote `+1` hợp lệ và bảo vệ quyền
 - **Các bước:** Trên bài P điểm 0, A gửi `{"value": 1}`; sau đó thử vote bài Draft/Hidden/Deleted; Guest gửi vote.
 - **Kết quả mong đợi:** A nhận `200` (`user_vote=1`, `vote_score=1`); Draft/Hidden/Deleted trả `404`; Guest trả `401` và điểm không đổi.
-- **Actual Output:** (`2026-12-10T02:37:07.802257+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) `ok=200`, `draft=404`, `hidden=404`, `deleted=404`, `guest=401`.
+- **Actual Output:** (`2026-12-11T15:00:56.664472+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) `ok=200`, `draft=404`, `hidden=404`, `deleted=404`, `guest=401`.
 - **Result:** `Đạt`
 
 ### NG07 — Vote lặp giá trị (idempotent) và từ chối giá trị ngoài phạm vi
 - **Các bước:** A đang có vote `+1`, gửi lại `{"value": 1}`; sau đó gửi `{"value": 2}`.
 - **Kết quả mong đợi:** Gửi lại `1` trả `200` (`user_vote=1`, `vote_score=1`), DB vẫn chỉ 1 dòng. Gửi `2` trả `422`, vote cũ và điểm số giữ nguyên.
-- **Actual Output:** (`2026-12-10T02:37:08.040234+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) `repeat_status=200`, `repeat_score=1`, `invalid_422=422`.
+- **Actual Output:** (`2026-12-11T15:00:56.877753+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) `repeat_status=200`, `repeat_score=1`, `invalid_422=422`.
 - **Result:** `Đạt`
 
 ### NG08 — Tổng hợp điểm đa người dùng và `viewer_state`
 - **Các bước:** A vote `+1`, B vote `-1` trên bài P. Lần lượt gọi `GET /api/v1/articles/{P.slug}` dưới tư cách A, B và Guest.
 - **Kết quả mong đợi:** `vote_score == 0`; `viewer_state.user_vote` tương ứng là `1` (A), `-1` (B), và `viewer_state: null` (Guest).
-- **Actual Output:** (`2026-12-10T02:37:08.113642+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) `score=0`, `a_vote=1`, `b_vote=-1`, `guest_state=null`.
+- **Actual Output:** (`2026-12-11T15:00:56.951708+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) `score=0`, `a_vote=1`, `b_vote=-1`, `guest_state=null`.
 - **Result:** `Đạt`
 
 ### NG09 — Bình luận gốc, chống XSS và giữ nội dung khi validation lỗi
 - **Các bước:** A gửi bình luận chứa `<script>alert('xss')</script>`; thử gửi `"   "` và chuỗi 2.001 ký tự trên API và UI (`NG09_UI`); thử gửi vào Draft/Hidden/Deleted và phiên Guest.
 - **Kết quả mong đợi:** Bình luận hợp lệ trả `201` và hiển thị như plain text an toàn; rỗng hoặc 2.001 ký tự trả `422` và UI giữ nguyên text đang nhập kèm lỗi cạnh ô; bài không public trả `404`; Guest trả `401`.
-- **Actual Output:** (`2026-12-10T02:37:08.152004+00:00` API & `2026-12-10T02:40:41.779298+00:00` UI, commit `1269203`) API: `created=201`, `ws_422=422`, `long_422=422`, `draft_404=404`, `guest_401=401`. UI (`NG09_UI`): form bình luận hiển thị lỗi validation cạnh ô nhập và giữ nguyên nội dung `2.001` ký tự.
+- **Actual Output:** (`2026-12-11T15:00:56.998111+00:00` API & `2026-12-11T15:06:13.682920+00:00` UI, commit `3b119f7`) API: `created=201`, `ws_422=422`, `long_422=422`, `draft_404=404`, `guest_401=401`. UI (`NG09_UI`): form bình luận hiển thị lỗi validation cạnh ô nhập và giữ nguyên nội dung `2.001` ký tự.
 - **Result:** `Đạt`
 
 ### NG10 — Trả lời bình luận gốc (cấp 2) và từ chối cha khác bài
 - **Các bước:** B trả lời bình luận gốc của A trên P (`parent_id=root.id`), gọi `GET /api/v1/articles/{P.id}/comments`; thử gửi reply với `parent_id` thuộc bài viết khác.
 - **Kết quả mong đợi:** Reply trả `201` với đúng `parent_id`; GET trả đúng nhánh theo cha; `parent_id` khác bài trả `404`.
-- **Actual Output:** (`2026-12-10T02:37:08.370106+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) `reply_201=201`, `replies_count=1`, `cross_404=404`.
+- **Actual Output:** (`2026-12-11T15:00:57.205031+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) `reply_201=201`, `replies_count=1`, `cross_404=404`.
 - **Result:** `Đạt`
 
 ### NG12 — Quyền xóa bình luận, logical delete và chặn reply cha đã xóa
 - **Các bước:** A viết gốc trên bài của B, có 1 reply. B (chủ bài) thử `DELETE /api/v1/comments/{root.id}`; A xóa gốc; thử reply vào gốc đã xóa; kiểm tra thêm xóa reply lá và Admin xóa bình luận.
 - **Kết quả mong đợi:** B nhận `403`. A xóa trả `200` (`is_deleted=true`), nội dung đổi thành `"Bình luận đã bị xóa"`, ẩn tác giả, reply con vẫn giữ nguyên. Reply vào gốc đã xóa trả `400`. Admin xóa thành công.
-- **Actual Output:** (`2026-12-10T02:37:08.613555+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) `article_owner_del_403=403`, `author_del_200=200`, `reply_deleted_parent_400=400`, `admin_del_leaf_200=200`.
+- **Actual Output:** (`2026-12-11T15:00:57.451410+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) `article_owner_del_403=403`, `author_del_200=200`, `reply_deleted_parent_400=400`, `admin_del_leaf_200=200`.
 - **Result:** `Đạt`
 
 ---
@@ -101,7 +101,7 @@
   2. Gửi `POST /api/v1/articles/{P.id}/bookmark` `{"saved": true}` lần 1 và lần 2 tuần tự.
   3. Xóa bookmark `(A.id, P.id)` về trạng thái sạch, sau đó phát đồng thời 2 request `POST /api/v1/articles/{P.id}/bookmark` `{"saved": true}` bằng ThreadPool.
   4. Đối chiếu response status, payload và truy vấn `psql` bảng `bookmarks`.
-- **Actual Output:** (`2026-12-10T02:37:07.120819+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) `seq=[200, 200]`, `concurrent=[200, 200]`, `db_count=1`. PostgreSQL chỉ lưu đúng 1 bản ghi duy nhất, không phát sinh lỗi `500` hay trùng lặp.
+- **Actual Output:** (`2026-12-11T15:00:55.959408+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) `seq=[200, 200]`, `concurrent=[200, 200]`, `db_count=1`. PostgreSQL chỉ lưu đúng 1 bản ghi duy nhất, không phát sinh lỗi `500` hay trùng lặp.
 - **Result:** `Đạt`
 
 ### NG06 ★ — Chuỗi đổi và hủy Vote (`+1` → `-1` → `0`)
@@ -120,7 +120,7 @@
   1. Xác nhận bài P có `vote_score = 0` và chưa có dòng của A trong `votes`.
   2. Lần lượt gọi `POST /api/v1/articles/{P.id}/vote` với `value = 1`, `-1`, `0`.
   3. Sau mỗi bước kiểm tra JSON response, gọi `GET /api/v1/articles/{P.slug}` xác nhận `vote_score` & `viewer_state.user_vote`, và đối chiếu bảng `votes` trong PostgreSQL.
-- **Actual Output:** (`2026-12-10T02:37:08.010002+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) Chuỗi `+1 -> -1 -> 0` trả `down_score=-1`, `cancel_score=0` và `db_rows_after=0` (đã xóa sạch dòng trong bảng `votes`).
+- **Actual Output:** (`2026-12-11T15:00:56.849977+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) Chuỗi `+1 -> -1 -> 0` trả `down_score=-1`, `cancel_score=0` và `db_rows_after=0` (đã xóa sạch dòng trong bảng `votes`).
 - **Result:** `Đạt`
 
 ### NG11 ★ — Từ chối bình luận cấp 3 (`BR-06`)
@@ -137,5 +137,5 @@
   2. Gửi `POST /api/v1/articles/{P.id}/comments` trỏ `parent_id = C2.id`.
   3. Kiểm tra HTTP status `400` và body lỗi chuẩn.
   4. Gọi `GET /api/v1/articles/{P.id}/comments` và truy vấn `psql` kiểm tra không có bản ghi mới được chèn.
-- **Actual Output:** (`2026-12-10T02:37:08.552231+00:00`, commit `1269203`, `run_id=t14-20261210T023709Z-2954c1`) `level3_status=400` (`BUSINESS_RULE_VIOLATION`), `db_children_of_c2=0` trong bảng `comments`.
+- **Actual Output:** (`2026-12-11T15:00:57.374306+00:00`, commit `3b119f7`, `run_id=t14-20261211T150058Z-bcc093`) `level3_status=400` (`BUSINESS_RULE_VIOLATION`), `db_children_of_c2=0` trong bảng `comments`.
 - **Result:** `Đạt`

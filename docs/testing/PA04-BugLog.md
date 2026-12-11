@@ -1,6 +1,6 @@
 # PA04 — Nhật ký Lỗi và Kiểm thử lại (`T17`)
 
-Tài liệu ghi nhận đầy đủ các lỗi thực tế phát hiện trong quá trình tích hợp và kiểm thử (`T14`–`T16`) ban đầu trên `34fad12` / `1269203` cũng như đợt rà soát khắc phục sau chấm PA04 (`1269203-dirty`, `code_diff_sha256: c2d97a497362`). Mỗi lỗi đều lưu đủ chuỗi 5 thành phần: **Lần phát hiện → Kết quả thất bại → Thay đổi khắc phục → Lần retest → Regression liên quan**.
+Tài liệu ghi nhận đầy đủ các lỗi thực tế phát hiện trong quá trình tích hợp và kiểm thử (`T14`–`T16`) ban đầu trên `34fad12` / `1269203`, đợt khắc phục `1269203-dirty`, cũng như đợt chuẩn hóa review `PR #20` tại commit sạch **`3b119f7`** (`git_dirty=false`, `code_diff_sha256: clean`, `source_tree_sha256: fc1047b88fbcc0cc37825f6569044eeaf1d5e085a98a4f08875465cbdfdd169f`). Mỗi lỗi đều lưu đủ chuỗi 5 thành phần: **Lần phát hiện → Kết quả thất bại → Thay đổi khắc phục → Lần retest → Regression liên quan**.
 
 ---
 
@@ -18,6 +18,8 @@ Tài liệu ghi nhận đầy đủ các lỗi thực tế phát hiện trong qu
 | **BUG-08** | Medium | `backend/app/api/v1/endpoints/tags.py`, `articles.py`, `services/tag_service.py`, `article_service.py`, `search/page.tsx`, `ArticleEditorForm.tsx`, `SeriesEditorForm.tsx` | `VI02`, `VI03`, `VI07`, `TR02` | Đã đóng & Retest Đạt |
 | **BUG-09** | High | `scripts/backup.sh`, `scripts/restore.sh`, `scripts/backup.ps1`, `scripts/restore.ps1`, `scripts/run_pa04_t16_ops.py` | `Q06` | Đã đóng & Retest Đạt |
 | **BUG-10** | Medium | `scripts/run_pa04_t14_api.py`, `run_pa04_t15_ui.py`, `run_pa04_t16_ops.py`, `run_pa04_t16_perf.py`, `build_pa04.py`, `verify_pa04.py`, `submissions/PA04/*` | `TR09`, `VI02`, `VI03`, `VI04`, `VI05`, `Q07`, `Q08`, `T18–T20` | Đã đóng & Retest Đạt |
+| **BUG-11** | High *(CI Blocker, F-01)* | `scripts/pa03_schema.py`, `backend/tests/test_pa03_schema.py`, `docker-compose.yml`, `submissions/PA03/*` | `Q08` (`pa03-artifacts` CI) | Đã đóng *(Cục bộ Đạt; chờ CI push)* |
+| **BUG-12** | Medium *(Hardening, F-06/F-07)* | `backend/app/core/{rate_limit.py,config.py,exceptions.py}`, `auth.py`, `main.py`, `docker-compose.yml`, `frontend/src/lib/sanitize.ts`, `scripts/test_frontend_sanitize.mjs`, `.github/workflows/ci.yml` | `Q01–Q03`, `Q08`, `VI05` | Đã đóng & Retest Đạt |
 
 ---
 
@@ -107,5 +109,23 @@ Tài liệu ghi nhận đầy đủ các lỗi thực tế phát hiện trong qu
   2. `VI02` chưa kiểm lọc Tag, phân trang, reset `page=1` và regression `BUG-04`; `VI03` chưa kiểm mở lại giữ nguyên Markdown/ảnh/Tag và Khách đọc ảnh; `VI05` chưa kiểm DOM `<table>` và màu `hljs`; `VI04` chỉ đo 4 trang (thiếu `/editor/new`, `/dashboard/articles`), thiếu kiểm tra `Tab`/`Shift+Tab`/trả focus và chưa phân biệt tổ hợp N-1 bị chặn.
   3. Báo cáo PA04 ghi commit kế hoạch `34fad12` thay vì commit triển khai, lệch số liệu `VI02`/`VI03` với JSON, diễn giải chưa chuẩn `BR-05`/`BR-09`, và 6/7 ảnh nhúng trong HTML lệch hash SHA-256 so với file PNG trên đĩa.
 - **Thay đổi khắc phục:** Khắc phục toàn bộ runner `T14`/`T15`/`T16`, chuẩn hóa diễn giải `BR-05`/`BR-09`, bảo tồn lịch sử `34fad12` tại `tasks/pa04-evidence/history/34fad12/`, đồng bộ 100% số liệu & nguồn gốc từ JSON mới, nâng cấp `build_pa04.py` (thêm badge `Bị chặn`) và `verify_pa04.py` (kiểm tra SHA-256 7/7 ảnh HTML vs PNG đĩa, đối chiếu JSON/commit/kết quả và chặn kết luận `40/40 Đạt` khi còn ca `Bị chặn`).
-- **Lần retest:** Toàn bộ `T14` (`27/27` Đạt), `T16` (`Q04–Q07` Đạt, `Q08` Bị chặn do chưa chạy CI từ xa), `T15` (`8/9` Đạt, `VI04` Bị chặn do thiếu bản trình duyệt N-1), và `scripts/verify_pa04.py` pass (`exit 0`).
-- **Regression liên quan:** `scripts/verify_pa04.py`, `scripts/build_pa04.py`.
+- **Lần retest:** Toàn bộ `T14` (`t14-20261211T150058Z-bcc093`, `27/27` Đạt), `T16` (`t16-ops-20261211T150100Z-6b7bf9` & `t16-perf-20261211T150310Z-0f17af`, `Q04–Q07` Đạt, `Q08` Bị chặn ở CI từ xa), `T15` (`t15-20261211T150450Z-e48cc9`, `8/9` Đạt, `VI04` Bị chặn N-1), chạy trên commit sạch `3b119f7` (`git_dirty=false`, `code_diff_sha256: clean`).
+- **Regression liên quan:** `scripts/verify_pa04.py`, `scripts/build_pa04.py`, `scripts/pa04_provenance.py`.
+
+### BUG-11 — `scripts/pa03_schema.py` lỗi `ast.literal_eval` với `default=uuid.uuid4` làm fail job `pa03-artifacts` (`High`, `F-01`)
+- **Lần phát hiện:** Review PR `#20` và GitHub Actions run `#48490553928` (`2026-12-11`).
+- **Kết quả thất bại:** Job `PA03 Diagrams, Artifact Verification & Negative Tests` thất bại ở bước `Verify committed submission and source provenance` vì `scripts/pa03_schema.py` gọi `ast.literal_eval(v)` trên `<ast.Attribute>` của `MediaAsset.id` (`default=uuid.uuid4`).
+- **Thay đổi khắc phục:** Thay thế bằng `literal_const()` và `format_default()` phân biệt literal, lời gọi (`func.now()`), thuộc tính callable (`uuid.uuid4`) và từ chối biểu thức không an toàn; trích xuất đầy đủ bảng `media_assets` trong `supplementary_tables`; bổ sung unit test `backend/tests/test_pa03_schema.py` (gắn mount `/repo/scripts/pa03_schema.py` read-only trong `docker-compose.yml`); tái tạo và xác minh `submissions/PA03/*` qua `build_pa03.mjs`, `verify_pa03.mjs`, `test_pa03_verifier.mjs`.
+- **Lần retest:** Trên `3b119f7` (`t16-ops-20261211T150100Z-6b7bf9`): `Q08.details.pa03_ci_verification` pass 100% (`schema_ok=true`, `verify_ok=true`, `negative_tests_ok=true` — chặn đủ 6 đột biến), `pytest` đạt `67 passed` gồm 3 test mới ở `test_pa03_schema.py`.
+- **Regression liên quan:** `backend/tests/test_pa03_schema.py`, `scripts/verify_pa03.mjs`, `scripts/test_pa03_verifier.mjs`.
+
+### BUG-12 — Thiếu rate limit cho Auth, guard biến seed ở non-dev và nhánh SSR fallback của `sanitize.ts` yếu (`Medium`, `F-06`, `F-07`)
+- **Lần phát hiện:** Báo cáo review tĩnh PR `#20` (`nhanxet.md`, mục `F-06` và `F-07`, `2026-12-11`).
+- **Kết quả thất bại:**
+  1. `/api/v1/auth/register` và `/api/v1/auth/login` chưa có rate limit; `docker-compose.yml` có fallback `ADMIN_SEED_PASSWORD` và `Settings` chưa chặn đủ chuỗi secret mẫu hay biến `ADMIN_SEED_PASSWORD` ở `production`/`staging`/`demo`.
+  2. `sanitize.ts` nhánh SSR (khi thiếu `DOMParser`) chỉ lọc `<script>` đơn giản, không kiểm allowlist thẻ/thuộc tính/URL như nhánh browser.
+- **Thay đổi khắc phục:**
+  - Backend: thêm `RateLimitError` (`429`, header `Retry-After`) trong `exceptions.py`/`main.py`, `SlidingWindowRateLimiter` (`backend/app/core/rate_limit.py`) gắn vào `auth.py`, siết `UNSAFE_JWT_SECRETS` + cấm `ADMIN_SEED_PASSWORD` ngoài `development`/`test` trong `config.py`, bỏ fallback `ADMIN_SEED_PASSWORD` trong `docker-compose.yml` kèm ghi chú hardening tại `.env.example`/`README.md`.
+  - Frontend: bổ sung `sanitizeHtmlServerFallback` theo đúng allowlist thẻ/thuộc tính, decode HTML entity + chặn ký tự điều khiển trong `isSafeUrl`, đồng bộ `DROP_CONTAINER_TAGS` ở cả SSR và `DOMParser`; thêm script `scripts/test_frontend_sanitize.mjs` chạy trong `.github/workflows/ci.yml` và `T15`/`T16`.
+- **Lần retest:** Trên `3b119f7`: `pytest` đạt `67 passed` (gồm `test_auth_endpoints_enforce_rate_limit` và kiểm tra config production); `t15-20261211T150450Z-e48cc9` (`VI05`) xác nhận `ssr_browser_equivalence_passed=true` (`16/16` ca SSR ≡ Browser) và `t16-ops-20261211T150100Z-6b7bf9` (`Q08`) chạy sạch `sanitizer_ssr_regression_included=true`.
+- **Regression liên quan:** `backend/tests/test_auth.py`, `backend/tests/test_config.py`, `scripts/test_frontend_sanitize.mjs`.
