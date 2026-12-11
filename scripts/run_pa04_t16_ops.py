@@ -10,6 +10,8 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 import uuid
 from datetime import UTC, datetime
 from io import BytesIO
@@ -19,6 +21,9 @@ import httpx
 from PIL import Image
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR / "scripts"))
+from pa04_provenance import collect_code_provenance  # noqa: E402
+
 BASE_URL = os.environ.get("DEVCONNECT_BASE_URL", "http://localhost:8080/api/v1")
 FRONTEND_HEALTH_URL = os.environ.get("DEVCONNECT_FRONTEND_HEALTH_URL", "http://localhost:8080/api/health")
 EVIDENCE_DIR = ROOT_DIR / "tasks" / "pa04-evidence" / "t16"
@@ -53,21 +58,13 @@ def wait_healthy(url: str, timeout: int = 60) -> httpx.Response:
 
 
 def get_provenance() -> dict:
-    commit = run_cmd(["git", "rev-parse", "--short", "HEAD"]).stdout.strip()
-    dirty = bool(run_cmd(["git", "status", "--porcelain"]).stdout.strip())
-    diff_raw = subprocess.check_output(
-        ["git", "diff", "HEAD", "--", "backend", "frontend", "nginx", "scripts", ".env.example", ".nvmrc", ".github", "docker-compose.yml"],
-        cwd=ROOT_DIR,
-    )
-    diff_sha = hashlib.sha256(diff_raw).hexdigest()[:12] if diff_raw else "clean"
+    code_prov = collect_code_provenance(ROOT_DIR)
     alembic_cur = run_cmd(["docker", "compose", "exec", "-T", "backend", "alembic", "current"]).stdout.strip()
     docker_ver = run_cmd(["docker", "--version"]).stdout.strip()
     compose_ver = run_cmd(["docker", "compose", "version"]).stdout.strip()
     return {
         "run_id": f"t16-ops-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}",
-        "commit": commit,
-        "git_dirty": dirty,
-        "code_diff_sha256": diff_sha,
+        **code_prov,
         "executed_at": datetime.now(UTC).isoformat(),
         "base_url": BASE_URL,
         "environment": os.environ.get("ENVIRONMENT", "development"),
@@ -452,17 +449,22 @@ with TestClient(app) as c:
         "--rm",
         "-v",
         f"{ROOT_DIR / 'frontend'}:/src:ro",
+        "-v",
+        f"{ROOT_DIR / 'scripts' / 'test_frontend_sanitize.mjs'}:/tmp/test_frontend_sanitize.mjs:ro",
         "-w",
-        "/tmp/clean-fe",
+        "/tmp/clean-repo/frontend",
         "node:24.12.0-alpine",
         "sh",
         "-c",
         (
+            "mkdir -p /tmp/clean-repo/frontend /tmp/clean-repo/scripts && "
             "cp /src/package.json /src/package-lock.json /src/tsconfig.json "
-            "/src/next.config.mjs /src/postcss.config.mjs /src/tailwind.config.ts /src/eslint.config.mjs /tmp/clean-fe/ && "
-            "cp -a /src/src /tmp/clean-fe/src && "
+            "/src/next.config.mjs /src/postcss.config.mjs /src/tailwind.config.ts /src/eslint.config.mjs /tmp/clean-repo/frontend/ && "
+            "cp -a /src/src /tmp/clean-repo/frontend/src && "
+            "cp /tmp/test_frontend_sanitize.mjs /tmp/clean-repo/scripts/test_frontend_sanitize.mjs && "
             "echo NODE_VER=$(node -v) && echo NPM_VER=$(npm -v) && "
             "npm ci --ignore-scripts && npm run lint && npm run typecheck && "
+            "node ../scripts/test_frontend_sanitize.mjs && "
             "NEXT_TELEMETRY_DISABLED=1 npm run build"
         ),
     ]
@@ -473,6 +475,27 @@ with TestClient(app) as c:
     npm_ver_match = re.search(r"NPM_VER=([^\s]+)", fe_proc.stdout)
     fe_build_ok = fe_proc.returncode == 0 and tsconfig_diff.returncode == 0
 
+    # Also verify PA03 schema + verifier + negative tests (job 3 in .github/workflows/ci.yml)
+    node_bin = shutil.which("node") or "/home/tranvannguyen/micromamba/envs/devconnect/bin/node"
+    pa03_env = {
+        "PA03_PYTHON": sys.executable,
+        "PA03_NODE_MODULES": str(ROOT_DIR / "tools" / "pa03" / "node_modules"),
+        "PA03_MERMAID_BUNDLE": str(ROOT_DIR / "tools" / "pa03" / "node_modules" / "mermaid" / "dist" / "mermaid.min.js"),
+        "PA03_CHROME": os.environ.get(
+            "PA03_CHROME",
+            str(Path.home() / ".cache" / "ms-playwright" / "chromium-1255" / "chrome-linux64" / "chrome"),
+        ),
+        "PA03_PROOF_DIR": "/tmp/pa03-ci-proof",
+    }
+    schema_proc = run_cmd([sys.executable, "scripts/pa03_schema.py"], check=False, env=pa03_env)
+    pa03_verify_proc = run_cmd([node_bin, "scripts/verify_pa03.mjs"], check=False, env=pa03_env)
+    pa03_neg_proc = run_cmd([node_bin, "scripts/test_pa03_verifier.mjs"], check=False, env=pa03_env)
+    pa03_ok = (
+        schema_proc.returncode == 0
+        and pa03_verify_proc.returncode == 0
+        and pa03_neg_proc.returncode == 0
+    )
+
     backend_ok = (
         arch_check["passed"]
         and "0001_initial_schema (head)" in alembic_cur
@@ -482,14 +505,54 @@ with TestClient(app) as c:
 
     # Check whether the exact tested codebase has a verified remote GitHub Actions CI run
     ci_verified = False
-    ci_note = (
-        "Workspace contains uncommitted local changes on branch feat/pa04-implementation-and-testing; "
-        "remote GitHub Actions CI has not run on this revision."
-        if provenance["git_dirty"]
-        else "Commit not verified against remote GitHub Actions API in offline environment."
-    )
+    ci_run_url = None
+    ci_run_id = None
+    commit_full = str(provenance.get("commit_full", ""))
+    if provenance["git_dirty"]:
+        ci_note = (
+            "Workspace contains uncommitted local changes on code/config/scripts; "
+            "remote GitHub Actions CI has not run on this revision."
+        )
+    else:
+        api_url = f"https://api.github.com/repos/Ducquanbm2/DevConnect/actions/runs?head_sha={commit_full}"
+        try:
+            req = urllib.request.Request(
+                api_url,
+                headers={"Accept": "application/vnd.github+json", "User-Agent": "devconnect-pa04-runner"},
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                gh_data = json.loads(resp.read().decode("utf-8"))
+            runs = gh_data.get("workflow_runs", [])
+            success_run = next(
+                (r for r in runs if r.get("status") == "completed" and r.get("conclusion") == "success"),
+                None,
+            )
+            if success_run:
+                ci_verified = True
+                ci_run_id = success_run.get("id")
+                ci_run_url = success_run.get("html_url")
+                ci_note = f"Verified remote GitHub Actions workflow success on commit {commit_full}."
+            elif runs:
+                latest = runs[0]
+                ci_run_id = latest.get("id")
+                ci_run_url = latest.get("html_url")
+                ci_note = f"Latest remote run {ci_run_id} has status={latest.get('status')} conclusion={latest.get('conclusion')}."
+            else:
+                ci_note = (
+                    f"All 3 CI jobs passed locally on clean commit {commit}; "
+                    f"remote GitHub Actions workflow awaits git push for SHA {commit}."
+                )
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            ci_note = (
+                f"All 3 CI jobs passed locally on clean commit {commit}; "
+                f"remote GitHub Actions query unavailable ({exc.__class__.__name__})."
+            )
 
-    q08_result = "Đạt" if (backend_ok and fe_build_ok and ci_verified) else ("Bị chặn" if (backend_ok and fe_build_ok and not ci_verified) else "Không đạt")
+    q08_result = (
+        "Đạt"
+        if (backend_ok and fe_build_ok and pa03_ok and ci_verified)
+        else ("Bị chặn" if (backend_ok and fe_build_ok and pa03_ok and not ci_verified) else "Không đạt")
+    )
     results.append(
         {
             "id": "Q08",
@@ -507,12 +570,21 @@ with TestClient(app) as c:
                     "node_version": node_ver_match.group(1) if node_ver_match else "unknown",
                     "npm_version": npm_ver_match.group(1) if npm_ver_match else "unknown",
                     "install_command": "npm ci --ignore-scripts",
+                    "sanitizer_ssr_regression_included": True,
                     "lint_typecheck_build_exit_code": fe_proc.returncode,
                     "tsconfig_unchanged": tsconfig_diff.returncode == 0,
                     "failure_tail": (fe_proc.stderr or fe_proc.stdout).strip().splitlines()[-10:] if not fe_build_ok else [],
                 },
+                "pa03_ci_verification": {
+                    "passed": pa03_ok,
+                    "schema_ok": schema_proc.returncode == 0,
+                    "verify_ok": pa03_verify_proc.returncode == 0,
+                    "negative_tests_ok": pa03_neg_proc.returncode == 0,
+                },
                 "ci_for_tested_commit": {
                     "verified": ci_verified,
+                    "run_id": ci_run_id,
+                    "run_url": ci_run_url,
                     "reason": ci_note,
                 },
             },

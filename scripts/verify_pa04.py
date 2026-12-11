@@ -10,6 +10,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from pa04_provenance import collect_code_provenance  # noqa: E402
+
 MD_PATH = ROOT / "submissions" / "PA04" / "24120218_24120486_24120245_24120205.md"
 HTML_PATH = ROOT / "submissions" / "PA04" / "24120218_24120486_24120245_24120205.html"
 
@@ -37,7 +40,9 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _load_expected_evidence(errors: list[str]) -> tuple[dict[str, dict], dict[str, str], str, str]:
+def _load_expected_evidence(
+    errors: list[str],
+) -> tuple[dict[str, dict], dict[str, str], str, str, str]:
     loaded: dict[str, dict] = {}
     for name, path in EVIDENCE_JSONS.items():
         if not path.is_file():
@@ -46,17 +51,36 @@ def _load_expected_evidence(errors: list[str]) -> tuple[dict[str, dict], dict[st
             loaded[name] = json.loads(path.read_text(encoding="utf-8"))
 
     if len(loaded) != len(EVIDENCE_JSONS):
-        return loaded, {}, "", ""
+        return loaded, {}, "", "", ""
 
     commits = {d.get("commit", "") for d in loaded.values()}
+    commits_full = {d.get("commit_full", "") for d in loaded.values()}
     diffs = {d.get("code_diff_sha256", "") for d in loaded.values()}
+    tree_shas = {d.get("source_tree_sha256", "") for d in loaded.values()}
+    dirty_flags = {d.get("git_dirty", None) for d in loaded.values()}
+
     if len(commits) != 1 or not next(iter(commits)):
         errors.append(f"Evidence JSONs have mismatched or empty commits: {commits}")
-    if len(diffs) != 1 or not next(iter(diffs)):
-        errors.append(f"Evidence JSONs have mismatched or empty code_diff_sha256: {diffs}")
+    if len(commits_full) != 1 or not next(iter(commits_full)):
+        errors.append(f"Evidence JSONs have mismatched or empty commit_full values: {commits_full}")
+    if diffs != {"clean"}:
+        errors.append(f"Evidence JSONs must come from a clean code snapshot (code_diff_sha256='clean'), got: {diffs}")
+    if dirty_flags != {False}:
+        errors.append(f"Evidence JSONs must have git_dirty=false on CODE_PATHS, got: {dirty_flags}")
+    if len(tree_shas) != 1 or not next(iter(tree_shas)):
+        errors.append(f"Evidence JSONs have mismatched or empty source_tree_sha256: {tree_shas}")
 
     commit = next(iter(commits), "")
     diff_sha = next(iter(diffs), "")
+    tree_sha = next(iter(tree_shas), "")
+
+    current_prov = collect_code_provenance(ROOT)
+    if current_prov["git_dirty"]:
+        errors.append("Repository CODE_PATHS contain uncommitted changes; freeze a clean commit before final verification")
+    elif tree_sha and current_prov["source_tree_sha256"] != tree_sha:
+        errors.append(
+            f"Current CODE_PATHS tree SHA ({str(current_prov['source_tree_sha256'])[:12]}) differs from evidence ({tree_sha[:12]})"
+        )
 
     expected_results: dict[str, str] = {}
     for c in loaded["t14"].get("cases", []):
@@ -79,7 +103,7 @@ def _load_expected_evidence(errors: list[str]) -> tuple[dict[str, dict], dict[st
     if missing_cases:
         errors.append(f"Evidence JSONs missing case results: {missing_cases}")
 
-    return loaded, expected_results, commit, diff_sha
+    return loaded, expected_results, commit, diff_sha, tree_sha
 
 
 def _parse_md_table_results(md: str) -> dict[str, str]:
@@ -191,23 +215,43 @@ def main() -> int:
                     f"Image SHA-256 mismatch for {md_rel}: disk={disk_sha[:12]} html={html_sha[:12]}"
                 )
 
-    # 6. Provenance, Per-Case Result & Key Metric Parity vs JSONs
-    loaded, expected_results, commit, diff_sha = _load_expected_evidence(errors)
-    if commit and diff_sha:
+    # 6. Provenance, 25% Member Contribution Table, Per-Case Result & Key Metric Parity
+    loaded, expected_results, commit, diff_sha, tree_sha = _load_expected_evidence(errors)
+    if commit and diff_sha and tree_sha:
         commit_line = re.search(r"-\s*\*\*Commit kiểm chứng cuối:\*\*.*", md)
         if not commit_line:
             errors.append("Missing '**Commit kiểm chứng cuối:**' header in Markdown")
         else:
             line = commit_line.group(0)
-            if commit not in line or diff_sha not in line:
-                errors.append(f"Commit header missing tested commit {commit} or diff sha {diff_sha}")
-            if "34fad12" in line:
-                errors.append("Tested commit header still cites planning commit 34fad12")
+            if commit not in line or diff_sha not in line or tree_sha[:12] not in line:
+                errors.append(
+                    f"Commit header missing tested commit {commit}, clean marker '{diff_sha}', or tree sha '{tree_sha[:12]}'"
+                )
+            if "34fad12" in line or "git_dirty=true" in line:
+                errors.append("Tested commit header still cites planning commit 34fad12 or git_dirty=true")
 
         for name, payload in loaded.items():
             run_id = payload.get("run_id", "")
             if not run_id or run_id not in md:
                 errors.append(f"Missing run_id '{run_id}' from {name} in Markdown provenance")
+
+    # Equal 25% member contribution table check (F-04)
+    required_members = [
+        ("24120218", "Nguyễn Đức Quân"),
+        ("24120486", "Trần Nhật Trường"),
+        ("24120245", "Trần Lê Đức Việt"),
+        ("24120205", "Trần Văn Nguyên"),
+    ]
+    for mssv, full_name in required_members:
+        row_pat = rf"\|\s*{mssv}\s*\|\s*{re.escape(full_name)}\s*\|\s*25%\s*\|"
+        if not re.search(row_pat, md):
+            errors.append(f"Missing 25% contribution row in Markdown for {mssv} ({full_name})")
+        if mssv not in html or full_name not in html:
+            errors.append(f"Missing member {mssv} ({full_name}) in HTML contribution table")
+    if len(re.findall(r"<td>\s*25%\s*</td>", html)) < 4:
+        errors.append("HTML contribution table must render four 25% cells")
+    if "100%" not in md or "100%" not in html:
+        errors.append("Contribution table missing 100% total row")
 
     table_results = _parse_md_table_results(md)
     for cid in ALL_40_CASES:
@@ -273,7 +317,7 @@ def main() -> int:
     print(
         f"PA04 Verification PASSED: {passed_count}/40 Đạt, {len(blocked)}/40 Bị chặn ({', '.join(blocked)}), "
         f"10/10 deep specs, 11/11 US, 10/10 BR, 12/12 NFR, {len(html_data_imgs)}/7 SHA-256 matched images, "
-        f"{len(hrefs)} valid anchors, commit {commit} ({diff_sha}), 0 leaked secrets."
+        f"4x25% contributions, {len(hrefs)} valid anchors, commit {commit} (tree {tree_sha[:12]}), 0 leaked secrets."
     )
     return 0
 

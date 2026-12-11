@@ -19,6 +19,9 @@ from pathlib import Path
 import httpx
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR / "scripts"))
+from pa04_provenance import collect_code_provenance  # noqa: E402
+
 BASE_URL = os.environ.get("DEVCONNECT_BASE_URL", "http://localhost:8080/api/v1")
 EVIDENCE_DIR = ROOT_DIR / "tasks" / "pa04-evidence" / "t16"
 EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
@@ -119,13 +122,7 @@ with SessionLocal() as db:
 
 
 def main() -> int:
-    commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True, cwd=ROOT_DIR).strip()
-    dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True, cwd=ROOT_DIR).strip())
-    diff_raw = subprocess.check_output(
-        ["git", "diff", "HEAD", "--", "backend", "frontend", "nginx", "scripts", ".env.example", ".nvmrc", ".github", "docker-compose.yml"],
-        cwd=ROOT_DIR,
-    )
-    diff_sha = hashlib.sha256(diff_raw).hexdigest()[:12] if diff_raw else "clean"
+    code_prov = collect_code_provenance(ROOT_DIR)
     alembic_cur = subprocess.check_output(
         ["docker", "compose", "exec", "-T", "backend", "alembic", "current"],
         text=True,
@@ -203,9 +200,7 @@ def main() -> int:
 
     report = {
         "run_id": f"t16-perf-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}",
-        "commit": commit,
-        "git_dirty": dirty,
-        "code_diff_sha256": diff_sha,
+        **code_prov,
         "executed_at": datetime.now(UTC).isoformat(),
         "base_url": BASE_URL,
         "migration_revision": alembic_cur,

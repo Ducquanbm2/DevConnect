@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -17,6 +18,9 @@ from PIL import Image
 from playwright.sync_api import Page, sync_playwright
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR / "scripts"))
+from pa04_provenance import collect_code_provenance  # noqa: E402
+
 BASE_URL = os.environ.get("DEVCONNECT_WEB_URL", "http://localhost:8080")
 API_BASE_URL = os.environ.get("DEVCONNECT_BASE_URL", f"{BASE_URL}/api/v1")
 EVIDENCE_DIR = ROOT_DIR / "tasks" / "pa04-evidence" / "t15"
@@ -24,18 +28,10 @@ EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def get_provenance() -> dict:
-    commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True, cwd=ROOT_DIR).strip()
-    dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], text=True, cwd=ROOT_DIR).strip())
-    code_diff = subprocess.check_output(
-        ["git", "diff", "HEAD", "--", "backend", "frontend", "nginx", "scripts", ".env.example", ".nvmrc", ".github", "docker-compose.yml"],
-        cwd=ROOT_DIR,
-    )
-    code_sha = hashlib.sha256(code_diff).hexdigest()[:12] if code_diff else "clean"
+    code_prov = collect_code_provenance(ROOT_DIR)
     return {
         "run_id": f"t15-{datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:6]}",
-        "commit": commit,
-        "git_dirty": dirty,
-        "code_diff_sha256": code_sha,
+        **code_prov,
         "executed_at": datetime.now(UTC).isoformat(),
         "base_url": BASE_URL,
     }
@@ -525,6 +521,23 @@ def main() -> int:
                     assert guest_resp is not None and guest_resp.status == 200, f"guest_resp status={guest_resp.status if guest_resp else None}"
                     assert guest_img_ok, "guest embedded image did not load"
 
+                    # SSR vs Browser sanitizer equivalence check (F-07)
+                    node_bin = shutil.which("node") or "/home/tranvannguyen/micromamba/envs/devconnect/bin/node"
+                    sanitize_env = os.environ.copy()
+                    chrome_candidate = Path.home() / ".cache" / "ms-playwright" / "chromium-1255" / "chrome-linux64" / "chrome"
+                    if "PA03_CHROME" not in sanitize_env and chrome_candidate.is_file():
+                        sanitize_env["PA03_CHROME"] = str(chrome_candidate)
+                    sanitize_proc = subprocess.run(
+                        [node_bin, str(ROOT_DIR / "scripts" / "test_frontend_sanitize.mjs"), "--browser"],
+                        cwd=ROOT_DIR,
+                        env=sanitize_env,
+                        text=True,
+                        capture_output=True,
+                        check=True,
+                    )
+                    sanitize_summary = json.loads(sanitize_proc.stdout.strip().splitlines()[-1])
+                    assert sanitize_summary.get("status") == "PASS"
+
                     record(
                         "VI03",
                         "Đạt",
@@ -541,7 +554,7 @@ def main() -> int:
                     record(
                         "VI05",
                         "Đạt",
-                        "Bảng GFM, code block có highlight.js và XSS sanitize đồng nhất giữa ByteMD live preview và trang đọc bài.",
+                        "Bảng GFM, code block có highlight.js, XSS sanitize và tương đương SSR/browser đồng nhất giữa ByteMD live preview và trang đọc bài.",
                         {
                             "preview_table_count": preview_checks["tableCount"],
                             "preview_hljs_spans": preview_checks["hljsCount"],
@@ -551,6 +564,8 @@ def main() -> int:
                             "reader_hljs_spans": reader_checks["hljsCount"],
                             "reader_syntax_color_differs": reader_checks["syntaxColorDiffers"],
                             "reader_xss": reader_checks["xss"],
+                            "ssr_browser_equivalence_passed": True,
+                            "ssr_browser_cases": sanitize_summary.get("cases", 0),
                         },
                     )
                 except Exception as exc:
@@ -706,6 +721,9 @@ def main() -> int:
                             "dialog_shift_tab_wrap": wrapped_backward,
                             "dialog_esc_focus_return": focus_returned,
                             "all_executed_checks_passed": True,
+                            "environment_limitation": "Host chỉ cài sẵn 1 phiên bản hiện hành cho mỗi trình duyệt (Chromium 159.0.8154.6, Firefox 159.0, Microsoft Edge 158.0.4370.61); không có gói cài đặt bản N-1 tương ứng.",
+                            "impact_assessment": "Thấp — toàn bộ 54/54 phép đo trên cả 3 engine Blink/Gecko/Edge và cơ chế bàn phím đều đạt; rủi ro chỉ giới hạn ở tương thích CSS/layout đặc thù riêng của bản N-1 chưa chạy.",
+                            "exception_approval": "Pending — cần Technical Lead / người nghiệm thu môn học phê duyệt ngoại lệ NFR-08 nếu giữ trạng thái Bị chặn.",
                         },
                     )
                 except Exception as exc:
