@@ -82,6 +82,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run typecheck
+      - name: Run SSR sanitizer security regression checks
+        run: node ../scripts/test_frontend_sanitize.mjs
       - run: npm run build
       - name: Ensure build does not rewrite TypeScript configuration
         run: git diff --exit-code -- tsconfig.json
