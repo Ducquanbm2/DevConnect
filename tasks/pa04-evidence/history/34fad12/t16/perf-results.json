@@ -1,0 +1,35 @@
+{
+  "executed_at": "2026-12-09T15:14:06.795539+00:00",
+  "concurrent_users": 20,
+  "public_articles_count": 1004,
+  "total_requests": 600,
+  "overall_within_2s_pct": 100.0,
+  "threshold_pct": 95.0,
+  "passed": true,
+  "flows": {
+    "list": {
+      "requests": 200,
+      "errors": 0,
+      "p50_ms": 262.11,
+      "p95_ms": 347.14,
+      "max_ms": 408.16,
+      "within_2s_pct": 100.0
+    },
+    "detail": {
+      "requests": 200,
+      "errors": 0,
+      "p50_ms": 277.06,
+      "p95_ms": 350.9,
+      "max_ms": 457.5,
+      "within_2s_pct": 100.0
+    },
+    "search": {
+      "requests": 200,
+      "errors": 0,
+      "p50_ms": 263.67,
+      "p95_ms": 351.04,
+      "max_ms": 409.27,
+      "within_2s_pct": 100.0
+    }
+  }
+}

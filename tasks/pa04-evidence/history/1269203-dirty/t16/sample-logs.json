@@ -1,0 +1,76 @@
+{
+  "run_id": "t16-ops-20261210T023711Z-15f4b2",
+  "commit": "1269203",
+  "access_samples": [
+    {
+      "timestamp": "2026-12-10T02:37:06.273790+00:00",
+      "event": "http_access",
+      "request_id": "0a8209612b6b88d8a764b55ad59e9ba5",
+      "method": "GET",
+      "path": "/api/v1/articles/tr12-draft-023703",
+      "status_code": 200,
+      "duration_ms": 10.43
+    },
+    {
+      "timestamp": "2026-12-10T02:37:06.284173+00:00",
+      "event": "http_access",
+      "request_id": "c90da8bd89fad499d53887aa5b52deba",
+      "method": "DELETE",
+      "path": "/api/v1/articles/2349",
+      "status_code": 200,
+      "duration_ms": 7.68
+    },
+    {
+      "timestamp": "2026-12-10T02:37:06.293047+00:00",
+      "event": "http_access",
+      "request_id": "810988d7050f03ef831007a19096749d",
+      "method": "DELETE",
+      "path": "/api/v1/articles/2350",
+      "status_code": 200,
+      "duration_ms": 5.98
+    },
+    {
+      "timestamp": "2026-12-10T02:37:06.304012+00:00",
+      "event": "http_access",
+      "request_id": "44115e941958f283430ac2abc775f1d8",
+      "method": "DELETE",
+      "path": "/api/v1/articles/2352",
+      "status_code": 200,
+      "duration_ms": 8.3
+    },
+    {
+      "timestamp": "2026-12-10T02:37:06.314280+00:00",
+      "event": "http_access",
+      "request_id": "d4c77792c5ab8ebb3a73fecd14fe7e1c",
+      "method": "DELETE",
+      "path": "/api/v1/articles/2353",
+      "status_code": 200,
+      "duration_ms": 7.66
+    }
+  ],
+  "audit_samples": [
+    {
+      "timestamp": "2026-12-10T02:37:26.481934+00:00",
+      "event": "moderation_audit",
+      "request_id": "b4fbd32628ba1e822e74076a29517781",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "target_article_id": 2366,
+      "action": "hide",
+      "reason": "Q05 audit log test",
+      "result": "success"
+    },
+    {
+      "timestamp": "2026-12-10T02:37:26.492609+00:00",
+      "event": "moderation_audit",
+      "request_id": "37ce27c29e4b311bac0458b41b09befb",
+      "actor_id": 1,
+      "actor_username": "admin",
+      "target_article_id": 2366,
+      "action": "unhide",
+      "reason": "Q05 audit log restore",
+      "result": "success"
+    }
+  ],
+  "sensitive_absent": true
+}

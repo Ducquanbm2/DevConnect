@@ -10,12 +10,14 @@ class AppError(Exception):
         message: str,
         status_code: int = 400,
         details: Any = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.status_code = status_code
         self.details = details
+        self.headers = headers
 
 
 class NotFoundError(AppError):
@@ -46,3 +48,19 @@ class BusinessRuleError(AppError):
     def __init__(self, code: str = "BUSINESS_RULE_VIOLATION", 
                  message: str = "Vi phạm quy tắc nghiệp vụ.") -> None:
         super().__init__(code=code, message=message, status_code=400)
+
+
+class RateLimitError(AppError):
+    def __init__(
+        self,
+        retry_after: int = 60,
+        code: str = "RATE_LIMIT_EXCEEDED",
+        message: str = "Quá nhiều yêu cầu xác thực. Vui lòng thử lại sau.",
+    ) -> None:
+        super().__init__(
+            code=code,
+            message=message,
+            status_code=429,
+            details={"retry_after_seconds": retry_after},
+            headers={"Retry-After": str(retry_after)},
+        )

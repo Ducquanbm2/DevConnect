@@ -1,0 +1,216 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #ffffff;
+  --bg-subtle: #f7fbfe;
+  --text-primary: #0f2948;
+  --text-body: #102033;
+  --text-muted: #64748b;
+  --border-default: #cbd5e1;
+  --brand-primary: #0b8acb;
+  --brand-hover: #0878b5;
+}
+
+html,
+body {
+  background-color: var(--bg-page);
+  color: var(--text-body);
+  overflow-x: hidden;
+}
+
+/* NFR-09: clear keyboard focus ring */
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(11, 138, 203, 0.35);
+}
+
+/* NFR-05 & NFR-08: safe markdown reading typography & independent code horizontal scroll */
+.devconnect-prose {
+  color: #102033;
+  line-height: 1.7;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.devconnect-prose h1 {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: #0f2948;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.devconnect-prose h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0f2948;
+  margin: 1.35rem 0 0.6rem;
+}
+
+.devconnect-prose h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #0f2948;
+  margin: 1.15rem 0 0.5rem;
+}
+
+.devconnect-prose p {
+  margin: 0.75rem 0;
+}
+
+.devconnect-prose ul,
+.devconnect-prose ol {
+  margin: 0.75rem 0;
+  padding-left: 1.5rem;
+}
+
+.devconnect-prose ul {
+  list-style-type: disc;
+}
+
+.devconnect-prose ol {
+  list-style-type: decimal;
+}
+
+.devconnect-prose blockquote {
+  border-left: 4px solid #0b8acb;
+  background: #f7fbfe;
+  padding: 0.65rem 1rem;
+  margin: 1rem 0;
+  color: #334155;
+}
+
+.devconnect-prose a {
+  color: #0b8acb;
+  text-decoration: underline;
+}
+
+.devconnect-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+  border: 1px solid #e2e8f0;
+}
+
+.devconnect-prose code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875em;
+  background: #f1f5f9;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.25rem;
+}
+
+.devconnect-prose pre {
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 1rem 0;
+}
+
+.devconnect-prose pre code,
+.devconnect-prose pre code.hljs {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  white-space: pre;
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  overflow-x: visible;
+}
+
+/* ByteMD editor & live preview alignment with DevConnect prose and NFR-08 */
+.devconnect-bytemd-wrapper .bytemd {
+  border: 0;
+  height: 520px;
+  max-width: 100%;
+  font-family: inherit;
+}
+
+.devconnect-bytemd-wrapper .bytemd-toolbar {
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.devconnect-bytemd-wrapper .bytemd-preview {
+  padding: 1rem 1.25rem;
+  color: #102033;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.devconnect-bytemd-wrapper .bytemd-preview pre {
+  background: #0f172a;
+  color: #f8fafc;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 1rem 0;
+}
+
+.devconnect-bytemd-wrapper .bytemd-preview pre code,
+.devconnect-bytemd-wrapper .bytemd-preview pre code.hljs {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  white-space: pre;
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  overflow-x: visible;
+}
+
+.devconnect-bytemd-wrapper .bytemd-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  display: block;
+  overflow-x: auto;
+}
+
+.devconnect-bytemd-wrapper .bytemd-preview th,
+.devconnect-bytemd-wrapper .bytemd-preview td {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.devconnect-bytemd-wrapper .bytemd-preview th {
+  background: #f7fbfe;
+  font-weight: 600;
+}
+
+.devconnect-bytemd-wrapper .bytemd-preview img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+  border: 1px solid #e2e8f0;
+}
+
+.devconnect-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  display: block;
+  overflow-x: auto;
+}
+
+.devconnect-prose th,
+.devconnect-prose td {
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.devconnect-prose th {
+  background: #f7fbfe;
+  font-weight: 600;
+}
